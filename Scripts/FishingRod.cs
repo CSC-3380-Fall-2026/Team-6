@@ -44,6 +44,11 @@ public partial class FishingRod : Node2D
 	[Export] private float _splashDuration = 0.6f; // seconds for ring to grow and fade out
 	[Export] private float _splashRingDelay = 0.12f; // seconds between each ring starting
 
+	[ExportGroup("Audio")]
+    [Export] private AudioStreamPlayer _castSound;
+    [Export] private AudioStreamPlayer _splashSound;
+    [Export] private AudioStreamPlayer _reelSound;
+
 	public RodState State { get; private set; } = RodState.Idle;
 	public Sprite2D Bobber => _bobber; // the bite logic twitches and dips it through its Offset and SelfModulate
 
@@ -189,6 +194,11 @@ public partial class FishingRod : Node2D
 
 	private void LaunchBobber(Vector2 target)
 	{
+		//Casting sound
+		if (_castSound != null)
+        {
+            _castSound.Play();
+        }
 		Vector2 start = GetTipGlobalPosition();
 		float distance = start.DistanceTo(target);
 		float duration = Mathf.Max(0.25f, distance / _flightSpeed);
@@ -207,6 +217,10 @@ public partial class FishingRod : Node2D
 
 	private void Land(Vector2 target)
 	{
+		if (_splashSound != null)
+        {
+            _splashSound.Play();
+        }
 		_landedPosition = target;
 		_bobTime = 0f;
 		_bobber.Scale = Vector2.One * _bobberScale;
@@ -263,6 +277,10 @@ public partial class FishingRod : Node2D
 	// REELING
 	private void StartReel()
 	{
+		if (_reelSound != null)
+        {
+            _reelSound.Play();
+        }
 		SetState(RodState.Reeling);
 
 		Vector2 from = _bobber.GlobalPosition;
