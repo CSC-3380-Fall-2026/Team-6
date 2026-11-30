@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bv34fkiydo1sc"
-path="res://.godot/imported/grass.png-46bb554aade75a091da98570239d1507.ctex"
+uid="uid://dfoxjohoxtur4"
+path="res://.godot/imported/knifeLeft.png-377761eec78848a0c10ec4a691df266a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/grass.png"
-dest_files=["res://.godot/imported/grass.png-46bb554aade75a091da98570239d1507.ctex"]
+source_file="res://Assets/Knife/knifeLeft.png"
+dest_files=["res://.godot/imported/knifeLeft.png-377761eec78848a0c10ec4a691df266a.ctex"]
 
 [params]
 
