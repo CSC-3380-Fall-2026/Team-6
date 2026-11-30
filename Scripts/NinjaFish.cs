@@ -5,6 +5,10 @@ using Godot;
 // Fish that shouldn't be cut get an outline so they're easy to tell apart. This can be changed later for a more fitting thing
 public partial class NinjaFish : Node2D
 {
+	// Emitted when the fish is sliced
+	[Signal]
+	public delegate void SlicedEventHandler(NinjaFish fish, Vector2 direction);
+
 	// Fired just before the fish removes itself for falling off the bottom
 	[Signal] public delegate void FellOffScreenEventHandler(NinjaFish fish);
 
@@ -117,6 +121,8 @@ public partial class NinjaFish : Node2D
         {
             return;
         }
+
+		EmitSignal(SignalName.Sliced, this, swipeDirection);
 
 		Texture2D splitTexture = Data.FishNinjaCutSprite;
 
