@@ -11,12 +11,14 @@ public partial class CursorNode : Node2D
 	[Signal] public delegate void RecalibratedEventHandler();
 
 	[Export] public float KeyboardSpeed = 600f;
-
+	//Controls how quickly the cursor will catch up to the Wiimote.
+	[Export] public float SmoothingSpeed = 18.0f;
+	[Export] public float JitterCushion = 0.1f;
 	[Export] public bool HideSystemCursor = true;
 
 	/// Tint applied to the cursor, can be removed if wanted by dev/gitmaster.
 	[Export] public Color PressedTint = new Color(1f, 0.8f, 0.2f);
-
+	
 	private Vector2 _screenPosition;
 
 
@@ -76,7 +78,19 @@ public partial class CursorNode : Node2D
 		Vector2 direction = Input.GetVector("cursor_left", "cursor_right", "cursor_up", "cursor_down");
 		if (direction != Vector2.Zero) {
 			ScreenPosition += direction * KeyboardSpeed * (float)delta;
+			// WiimoteManager points the crosshair at the mouse every frame, so move the hidden mouse along with it
+			GetViewport().WarpMouse(ScreenPosition);
 		}
+
+		if(InputManager.Instance != null)
+		{
+			Vector2 targetPosition = InputManager.Instance.PointerPosition;
+			// JitterCushion is how much of the gap closes per frame at 60 fps; scaling by delta keeps that speed at any frame rate
+			float weight = 1f - Mathf.Pow(1f - JitterCushion, (float)delta * 60f);
+			_screenPosition = _screenPosition.Lerp(targetPosition, weight);
+			_screenPosition = _screenPosition.Clamp(Vector2.Zero, GetViewportRect().Size);
+		}
+
 
 		UpdateGlobalPosition();
 	}

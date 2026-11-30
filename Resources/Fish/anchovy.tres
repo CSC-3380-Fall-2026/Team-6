@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="FishData" format=3 uid="uid://c40jxponrenqk"]
+[gd_resource type="Resource" script_class="FishData" format=3 uid="uid://bj8hm5651aasx"]
 
 [ext_resource type="Texture2D" path="res://Assets/Fish/CutFish/anchovy.png" id="1_36f3i"]
 [ext_resource type="Script" uid="uid://o4uag27rp8gg" path="res://Scripts/FishData.cs" id="1_llhc2"]
