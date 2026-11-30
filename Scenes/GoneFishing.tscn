@@ -7,7 +7,6 @@
 [ext_resource type="Texture2D" uid="uid://jdxc523lage2" path="res://Assets/Pond/water.png" id="3_o6uj6"]
 [ext_resource type="Script" uid="uid://do5ketj8qnl2o" path="res://Scripts/Components/BackToMainMenu.cs" id="4_back"]
 [ext_resource type="PackedScene" uid="uid://4mydybhdhrux" path="res://Scenes/GameHud.tscn" id="5_wgts6"]
-[ext_resource type="PackedScene" uid="uid://b4ph7i6yexn5u" path="res://Scenes/MenuOverlay.tscn" id="6_pause"]
 [ext_resource type="Resource" path="res://Resources/Levels/level1.tres" id="9_level1"]
 [ext_resource type="Resource" path="res://Resources/Levels/level2.tres" id="9_level2"]
 [ext_resource type="Resource" path="res://Resources/Levels/level3.tres" id="9_level3"]
@@ -258,8 +257,6 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="GameHud" parent="HUDLayer" unique_id=1629236125 instance=ExtResource("5_wgts6")]
-
-[node name="MenuOverlay" parent="HUDLayer" unique_id=201952899 instance=ExtResource("6_pause")]
 
 [node name="LevelInfo" type="VBoxContainer" parent="HUDLayer" unique_id=999312501]
 anchors_preset = 1
