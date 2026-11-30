@@ -135,7 +135,7 @@ public partial class SliceDetector : Node2D
 		{
 			swipeHistory.RemoveAt(0);
 		}
-
+		bool swipeIsFast = false;
 		if (swipeHistory.Count >= 2)
 		{
 			SwipeSample oldest = swipeHistory[0];
@@ -147,13 +147,16 @@ public partial class SliceDetector : Node2D
 
 				if (speed >= minimumSwipeSpeed)
 				{
+					swipeIsFast = true;
 					CheckForSlices(previousPosition, currentPosition);
 				}
 			}
 		}
-
-		trailSamples.Add(new TrailSample(currentPosition, elapsedTime));
-		bladeTrail.AddPoint(ScreenToLocal(currentPosition));
+		if (swipeIsFast)
+		{
+			trailSamples.Add(new TrailSample(currentPosition, elapsedTime));
+			bladeTrail.AddPoint(ScreenToLocal(currentPosition));
+		}
 
 		previousPosition = currentPosition;
 	}
@@ -181,6 +184,17 @@ public partial class SliceDetector : Node2D
 		swipeHistory.Clear();
 	}
 
+	private void OnFishSliced(NinjaFish fish, Vector2 direction)
+	{
+		int points = fish.Data.Points;
+		gameHud.AddScore(points);
+
+		ScorePopup popup = new ScorePopup();
+		fish.GetParent().AddChild(popup);
+		popup.GlobalPosition = fish.GlobalPosition;
+		popup.Setup(points);
+	}
+
 	// Checks active fish for intersections with the current swipe and awards points to sliced fish.
 	private void CheckForSlices(Vector2 from, Vector2 to)
 	{
@@ -204,7 +218,7 @@ public partial class SliceDetector : Node2D
 			slicedFish.Add(fish);
 			fish.TreeExited += () => slicedFish.Remove(fish);
 
-			gameHud.AddScore(fish.Data.Points);
+			fish.Sliced += OnFishSliced;
 			fish.Split(to - from);
 		}
 	}
