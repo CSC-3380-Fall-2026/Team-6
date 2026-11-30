@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" uid="uid://mgmh4cp7od8o" path="res://Scenes/CursorNode.tscn" id="5_d26co"]
 [ext_resource type="PackedScene" uid="uid://4mydybhdhrux" path="res://Scenes/GameHud.tscn" id="6_py7x7"]
 [ext_resource type="Script" uid="uid://ccakkq2m715tr" path="res://Scripts/Managers/SliceDetector.cs" id="7_558bx"]
+[ext_resource type="Script" uid="uid://braucpqwav8dg" path="res://Scripts/ComboManager.cs" id="5_d26co"]
 
 [sub_resource type="Gradient" id="Gradient_sky"]
 colors = PackedColorArray(0.25, 0.55, 0.85, 1, 0.78, 0.91, 0.98, 1)
@@ -15,7 +16,32 @@ colors = PackedColorArray(0.25, 0.55, 0.85, 1, 0.78, 0.91, 0.98, 1)
 gradient = SubResource("Gradient_sky")
 fill_to = Vector2(0, 1)
 
-[node name="FishNinja" type="Control" unique_id=346625880]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hlhnc"]
+content_margin_left = 28.0
+content_margin_top = 10.0
+content_margin_right = 28.0
+content_margin_bottom = 10.0
+bg_color = Color(0.047058824, 0.10980392, 0.1764706, 0.6666667)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 1, 1, 0.27450982)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="LabelSettings" id="LabelSettings_ut64v"]
+font_size = 36
+
+[sub_resource type="LabelSettings" id="LabelSettings_hlhnc"]
+font_size = 72
+font_color = Color(1, 0.3529412, 0.3529412, 1)
+outline_size = 12
+outline_color = Color(0.011764706, 0.011764706, 0.011764706, 1)
+
+[node name="FishNinja" type="Control" unique_id=1441305576]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -25,7 +51,7 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_ninja")
 
-[node name="Sky" type="TextureRect" parent="." unique_id=360180814]
+[node name="Sky" type="TextureRect" parent="." unique_id=1659588410]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -36,9 +62,9 @@ mouse_filter = 2
 texture = SubResource("GradientTexture2D_sky")
 expand_mode = 1
 
-[node name="Fish" type="Node2D" parent="." unique_id=442142205]
+[node name="Fish" type="Node2D" parent="." unique_id=2054274435]
 
-[node name="Water" type="TextureRect" parent="." unique_id=1896218765]
+[node name="Water" type="TextureRect" parent="." unique_id=1200247129]
 texture_filter = 1
 layout_mode = 1
 anchors_preset = 12
@@ -52,7 +78,7 @@ mouse_filter = 2
 texture = ExtResource("4_water")
 stretch_mode = 1
 
-[node name="FishLauncher" type="Node" parent="." unique_id=510301964 node_paths=PackedStringArray("fishParent")]
+[node name="FishLauncher" type="Node" parent="." unique_id=1620818148 node_paths=PackedStringArray("fishParent")]
 script = ExtResource("2_launcher")
 fishScene = ExtResource("3_fish")
 fishParent = NodePath("../Fish")
@@ -67,3 +93,36 @@ script = ExtResource("7_558bx")
 cursorLayer = NodePath("../Cursor")
 fishLauncher = NodePath("../FishLauncher")
 gameHud = NodePath("../GameHud")
+
+[node name="ComboManager" type="Node" parent="." unique_id=1398858202 node_paths=PackedStringArray("_fishLauncher", "_streakLabel", "_comboLostLabel")]
+script = ExtResource("8_combo")
+_fishLauncher = NodePath("../FishLauncher")
+_streakLabel = NodePath("../StreakLabel")
+_comboLostLabel = NodePath("../ComboLostLabel")
+_comboLostTime = 1.0
+
+[node name="StreakLabel" type="Label" parent="." unique_id=1552554816]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -24.0
+offset_top = 24.0
+offset_right = -24.0
+offset_bottom = 24.0
+grow_horizontal = 0
+theme_override_styles/normal = SubResource("StyleBoxFlat_hlhnc")
+text = "Streak 0 · x1"
+label_settings = SubResource("LabelSettings_ut64v")
+
+[node name="ComboLostLabel" type="Label" parent="." unique_id=2020268522]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "Combo Lost"
+label_settings = SubResource("LabelSettings_hlhnc")
+horizontal_alignment = 1
+vertical_alignment = 1
