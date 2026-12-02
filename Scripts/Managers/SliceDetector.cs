@@ -21,36 +21,26 @@ public partial class SliceDetector : Node2D
 	// Controls how long each trail point remains visible.
 	[Export] private float trailDuration = 0.2f;
 
+	// Controls the shape of the blade trail.
+	private const float TrailEdgePosition = 0.15f;
+	private const float TrailTaperWidth = 0.7f;
+	private const float TrailCenterPosition = 0.5f;
 	private Line2D bladeTrail;
 	private bool slicing;
 	private Vector2 previousPosition;
 	private double elapsedTime;
 
-	private readonly List<SwipeSample> swipeHistory = new List<SwipeSample>();
-	private readonly List<TrailSample> trailSamples = new List<TrailSample>();
+	private readonly List<TimedSample> swipeHistory = new List<TimedSample>();
+	private readonly List<TimedSample> trailSamples = new List<TimedSample>();
 	private readonly HashSet<NinjaFish> slicedFish = new HashSet<NinjaFish>();
 
 	// Stores a cursor position and the time it was recorded.
-	private struct SwipeSample
+	private struct TimedSample
 	{
 		public Vector2 Position;
 		public double Time;
 
-		// Creates a swipe sample containing its position and timestamp.
-		public SwipeSample(Vector2 position, double time)
-		{
-			Position = position;
-			Time = time;
-		}
-	}
-
-	// Stores a blade trail position and the time it was recorded.
-	private struct TrailSample
-	{
-		public Vector2 Position;
-		public double Time;
-
-		public TrailSample(Vector2 position, double time)
+		public TimedSample(Vector2 position, double time)
 		{
 			Position = position;
 			Time = time;
@@ -79,16 +69,16 @@ public partial class SliceDetector : Node2D
 		Gradient trailGradient = new Gradient();
 		trailGradient.SetColor(0, new Color(1f, 1f, 1f, 0f));
 		trailGradient.SetColor(1, new Color(1f, 1f, 1f, 0f));
-		trailGradient.AddPoint(0.15f, Colors.White);
-		trailGradient.AddPoint(0.85f, Colors.White);
+		trailGradient.AddPoint(TrailEdgePosition, Colors.White);
+		trailGradient.AddPoint(1f - TrailEdgePosition, Colors.White);
 
 		// Tapers the sword slash to a point at both ends.
 		bladeTrail.Gradient = trailGradient;
 		Curve trailCurve = new Curve();
 		trailCurve.AddPoint(new Vector2(0f, 0f));
-		trailCurve.AddPoint(new Vector2(0.15f, 0.7f));
-		trailCurve.AddPoint(new Vector2(0.5f, 1f));
-		trailCurve.AddPoint(new Vector2(0.85f, 0.7f));
+		trailCurve.AddPoint(new Vector2(TrailEdgePosition, TrailTaperWidth));
+		trailCurve.AddPoint(new Vector2(TrailCenterPosition, 1f));
+		trailCurve.AddPoint(new Vector2(1f - TrailEdgePosition, TrailTaperWidth));
 		trailCurve.AddPoint(new Vector2(1f, 0f));
 		bladeTrail.WidthCurve = trailCurve;
 
@@ -111,7 +101,7 @@ public partial class SliceDetector : Node2D
 
 		bladeTrail.ClearPoints();
 
-		foreach (TrailSample sample in trailSamples)
+		foreach (TimedSample sample in trailSamples)
 		{
 			bladeTrail.AddPoint(ScreenToLocal(sample.Position));
 		}
@@ -127,8 +117,7 @@ public partial class SliceDetector : Node2D
 		{
 			return;
 		}
-
-		swipeHistory.Add(new SwipeSample(currentPosition, elapsedTime));
+		swipeHistory.Add(new TimedSample(currentPosition, elapsedTime));
 
 		while (swipeHistory.Count > 1 &&
 			   elapsedTime - swipeHistory[0].Time > historyDuration)
@@ -138,7 +127,7 @@ public partial class SliceDetector : Node2D
 		bool swipeIsFast = false;
 		if (swipeHistory.Count >= 2)
 		{
-			SwipeSample oldest = swipeHistory[0];
+			TimedSample oldest = swipeHistory[0];
 			double timePassed = elapsedTime - oldest.Time;
 
 			if (timePassed > 0.001)
@@ -154,7 +143,7 @@ public partial class SliceDetector : Node2D
 		}
 		if (swipeIsFast)
 		{
-			trailSamples.Add(new TrailSample(currentPosition, elapsedTime));
+			trailSamples.Add(new TimedSample(currentPosition, elapsedTime));
 			bladeTrail.AddPoint(ScreenToLocal(currentPosition));
 		}
 
@@ -168,10 +157,10 @@ public partial class SliceDetector : Node2D
 		previousPosition = position;
 
 		swipeHistory.Clear();
-		swipeHistory.Add(new SwipeSample(position, elapsedTime));
+		swipeHistory.Add(new TimedSample(position, elapsedTime));
 
 		trailSamples.Clear();
-		trailSamples.Add(new TrailSample(position, elapsedTime));
+		trailSamples.Add(new TimedSample(position, elapsedTime));
 
 		bladeTrail.ClearPoints();
 		bladeTrail.AddPoint(ScreenToLocal(position));
