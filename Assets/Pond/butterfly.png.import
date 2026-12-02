@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bv34fkiydo1sc"
-path="res://.godot/imported/grass.png-46bb554aade75a091da98570239d1507.ctex"
+uid="uid://b0g1135qvowic"
+path="res://.godot/imported/butterfly.png-d353cd01baa373503a595e3537a45c78.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/grass.png"
-dest_files=["res://.godot/imported/grass.png-46bb554aade75a091da98570239d1507.ctex"]
+source_file="res://Assets/Pond/butterfly.png"
+dest_files=["res://.godot/imported/butterfly.png-d353cd01baa373503a595e3537a45c78.ctex"]
 
 [params]
 
