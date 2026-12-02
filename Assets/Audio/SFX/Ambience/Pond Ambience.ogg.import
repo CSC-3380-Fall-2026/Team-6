@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://bf4aue8mcj0qe"
+path="res://.godot/imported/Pond Ambience.ogg-3a2b699280e03a4a70c67392b8652f11.oggvorbisstr"
+
+[deps]
+
+source_file="res://Assets/Audio/SFX/Ambience/Pond Ambience.ogg"
+dest_files=["res://.godot/imported/Pond Ambience.ogg-3a2b699280e03a4a70c67392b8652f11.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4
