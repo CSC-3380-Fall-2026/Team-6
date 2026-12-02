@@ -5,7 +5,7 @@ type="CompressedTexture2D"
 uid="uid://dfoxjohoxtur4"
 path="res://.godot/imported/knifeLeft.png-377761eec78848a0c10ec4a691df266a.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": falseS
 }
 
 [deps]
