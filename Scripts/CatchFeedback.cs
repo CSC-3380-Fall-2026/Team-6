@@ -186,7 +186,7 @@ public partial class CatchFeedback: Control
         // glow spreads past card's edge
         Vector2 screen = GetViewportRect().Size;
         float edgeGap = isNewFish ? _cardMargin + GlowSize : _cardMargin;
-        Vector2 target = screen - card.Size - Vector2.One * _cardMargin;
+        Vector2 target = screen - card.Size - Vector2.One * edgeGap;
         card.Position = new Vector2(screen.X, target.Y);
 
         Tween tween = card.CreateTween();
@@ -300,12 +300,19 @@ public partial class CatchFeedback: Control
             };
             card.AddChild(sparkle);
 
-            // twinkle until card is removed
-            Tween twinkle = sparkle.CreateTween().SetLoops();
-            twinkle.TweenInterval(i * SparkleStagger);
-            twinkle.TweenProperty(sparkle, "scale", Vector2.One * SparkleBigScale, SparkleTwinkleTime).SetTrans(Tween.TransitionType.Sine);
-            twinkle.TweenProperty(sparkle, "scale", Vector2.One * SparkleSmallScale, SparkleTwinkleTime).SetTrans(Tween.TransitionType.Sine);
+            // twinkles until card is removed
+            Tween startDelay = sparkle.CreateTween();
+            startDelay.TweenInterval(i * SparkleStagger);
+            startDelay.TweenCallback(Callable.From(() => StartTwinkling(sparkle)));
         }
+    }
+
+    // grows and shrinks over and over with no pause between
+    private static void StartTwinkling(Polygon2D sparkle)
+    {
+        Tween twinkle = sparkle.CreateTween().SetLoops();
+        twinkle.TweenProperty(sparkle, "scale", Vector2.One * SparkleBigScale, SparkleTwinkleTime).SetTrans(Tween.TransitionType.Sine);
+        twinkle.TweenProperty(sparkle, "scale", Vector2.One * SparkleSmallScale, SparkleTwinkleTime).SetTrans(Tween.TransitionType.Sine);
     }
 
     // four-pointed star, pinched in between
