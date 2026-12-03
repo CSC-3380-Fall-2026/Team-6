@@ -1,11 +1,11 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://b8ea7alxgegcy"]
 
 [ext_resource type="Script" uid="uid://blpek0lo6rgjg" path="res://Scripts/NinjaFish.cs" id="1_fish"]
 
-[node name="NinjaFish" type="Node2D" node_paths=PackedStringArray("sprite")]
+[node name="NinjaFish" type="Node2D" unique_id=2016012016 node_paths=PackedStringArray("sprite")]
 script = ExtResource("1_fish")
 sprite = NodePath("Sprite")
 
-[node name="Sprite" type="Sprite2D" parent="."]
+[node name="Sprite" type="Sprite2D" parent="." unique_id=1953096315]
 texture_filter = 1
 scale = Vector2(5, 5)
