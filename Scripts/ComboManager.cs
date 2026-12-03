@@ -12,6 +12,7 @@ public partial class ComboManager : Node
     [Export] private FishLauncher _fishLauncher; // tells us when fish falls off-screen uncut
     [Export] private Label _streakLabel; // on the HUD: "Streak 12 · x2"
     [Export] private Label _comboLostLabel; // short "Combo Lost" popup
+    [Export] private GameHud _hud; // combo bonus go to HUD score
 
     [ExportGroup("Streak")]
     // streak needed for each multiplier step: x2, x3, x4
@@ -151,9 +152,7 @@ public partial class ComboManager : Node
     // SCORE
     private void AwardPoints(int points)
     {
-        // TODO: call FishNinjaGame.AddScore(points) once Fish Ninja has a score
-        // all score changes should go through it
-        GD.Print($"ComboManager: +{points} combo bonus (not added to the score yet: Fish Ninja has no AddScore)");
+        _hud?.AddScore(points);
     }
 
     // FEEDBACK

@@ -287,7 +287,7 @@ show_percentage = false
 [node name="BackToMainMenu" type="Node" parent="." unique_id=570052545]
 script = ExtResource("4_back")
 
-[node name="FishingLevelmanager" type="Node" parent="." unique_id=970986357 node_paths=PackedStringArray("_hud", "_fishSpawner", "_levelLabel", "_banner", "_statsLabel", "_levelProgress")]
+[node name="FishingLevelManager" type="Node" parent="." unique_id=970986357 node_paths=PackedStringArray("_hud", "_fishSpawner", "_levelLabel", "_banner", "_statsLabel", "_levelProgress")]
 script = ExtResource("31_cs8w8")
 _hud = NodePath("../HUDLayer/GameHud")
 _fishSpawner = NodePath("../FishSpawner")
