@@ -43,7 +43,7 @@ public partial class CatchFeedback: Control
     private const float ScreenLeft = 0f;
 
     // look of "new fish" card
-    private const float NewBackgroundDarknes = 0.35f; // background is rarity color at 35% brightness
+    private const float NewBackgroundDarkness = 0.35f; // background is rarity color at 35% brightness
     private const float NewBackgroundOpacity = 0.96f;
     private const float GlowOpacity = 0.6f;
     private const int GlowSize = 18; // how far colored glow spreads around card
@@ -200,7 +200,7 @@ public partial class CatchFeedback: Control
     private Control BuildNewFishCard(FishData fish)
     {
         Color rarityColor = RarityColor(fish.Rarity);
-        Color background = rarityColor.Darkened(1f - NewBackgroundDarknes);
+        Color background = rarityColor.Darkened(1f - NewBackgroundDarkness);
         background.A = NewBackgroundOpacity;
 
         StyleBoxFlat cardStyle = MakeStyle(background, rarityColor, NewCardBorder, NewCornerRadius);
