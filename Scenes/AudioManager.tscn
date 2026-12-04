@@ -20,7 +20,7 @@
 [ext_resource type="AudioStream" uid="uid://bnp8o4j03sme6" path="res://Assets/Audio/SFX/Pond/New Fish!.mp3" id="15_wknow"]
 
 [sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_sjlri"]
-random_pitch = 1.0747491
+random_pitch = 1.2368467
 random_volume_offset_db = 1.55
 streams_count = 1
 stream_0/stream = ExtResource("5_v72tj")
@@ -49,5 +49,9 @@ catchSound = SubResource("AudioStreamRandomizer_0smbx")
 caughtFishJingleSound = ExtResource("14_l7ub6")
 newFishSound = ExtResource("15_wknow")
 fishEscapeSound = ExtResource("7_uh8h6")
+menuHoverVolumeDb = -2.0
+menuClickVolumeDb = 9.0
+castVolumeDb = 9.0
+cannotCastVolumeDb = -6.0
 menuTrack = ExtResource("8_os1x2")
 goneFishingTrack = ExtResource("9_ex3j2")

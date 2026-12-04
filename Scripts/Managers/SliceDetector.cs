@@ -185,6 +185,7 @@ public partial class SliceDetector : Node2D
 
 	private void OnFishSliced(NinjaFish fish, Vector2 direction)
 	{
+		AudioManager.Instance?.PlaySFX(AudioManager.Slice);
 		int points = comboManager != null ? comboManager.FishCut(fish) : fish.Data.Points;
 		gameHud.AddScore(points);
 

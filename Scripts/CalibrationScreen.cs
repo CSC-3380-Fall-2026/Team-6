@@ -95,6 +95,8 @@ public partial class CalibrationScreen : CanvasLayer
 		};
 		recorded = new Vector2[targets.Length];
 		checkTarget = size * CheckTargetSpot;
+		retryButton.MouseEntered += OnButtonMouseEntered;
+		acceptButton.MouseEntered += OnButtonMouseEntered;
 
 		StartCapture();
 	}
@@ -341,10 +343,17 @@ public partial class CalibrationScreen : CanvasLayer
 	{
 		Vector2 pointer = GetPointer();
 		if (retryButton.IsVisibleInTree() && retryButton.GetGlobalRect().HasPoint(pointer)) {
+			AudioManager.Instance?.PlaySFX(AudioManager.MenuClick);
 			StartCapture();
 		} else if (acceptButton.IsVisibleInTree() && acceptButton.GetGlobalRect().HasPoint(pointer)) {
+			AudioManager.Instance?.PlaySFX(AudioManager.MenuClick);
 			Accept();
 		}
+	}
+
+	private static void OnButtonMouseEntered()
+	{
+		AudioManager.Instance?.PlaySFX(AudioManager.MenuHover);
 	}
 	// Saves the new calibration in SaveManager and emits the Finished signal with true. The scene that opened the calibration screen can then close it and return to the pause menu.
 	private void Accept()
