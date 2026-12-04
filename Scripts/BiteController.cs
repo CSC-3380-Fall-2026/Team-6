@@ -49,6 +49,7 @@ public partial class BiteController : Node2D
 	// How quickly the fish turns to face the bobber
 	[Export] private float turnSpeed = 5f;
 	// Distance from a fish's center to its mouth, so its mouth ends up on the bobber. Pond fish are 64 pixels long.
+	// This and nibbleBackoff are for a fish at Scale 1, and grow with bigger fish (see FishSize).
 	[Export] private float mouthReach = 28f;
 	// How far back from the bobber the fish waits between nibbles
 	[Export] private float nibbleBackoff = 14f;
@@ -233,7 +234,7 @@ public partial class BiteController : Node2D
 		float facingAngle = DirectionToBobber().Angle();
 		fish.Rotation = Mathf.LerpAngle(fish.Rotation, facingAngle, turnSpeed * delta);
 
-		Vector2 waitSpot = bobberPosition - DirectionToBobber() * (mouthReach + nibbleBackoff);
+		Vector2 waitSpot = bobberPosition - DirectionToBobber() * (mouthReach + nibbleBackoff) * FishSize();
 		float facing = Mathf.Max(0f, Mathf.Cos(Mathf.AngleDifference(fish.Rotation, facingAngle)));
 		fish.GlobalPosition = fish.GlobalPosition.MoveToward(waitSpot, approachSpeed * facing * delta);
 
@@ -249,8 +250,8 @@ public partial class BiteController : Node2D
 		stage = Stage.Nibbling;
 		Vector2 direction = DirectionToBobber();
 		fish.Rotation = direction.Angle();
-		Vector2 waitSpot = bobberPosition - direction * (mouthReach + nibbleBackoff);
-		Vector2 mouthSpot = bobberPosition - direction * mouthReach;
+		Vector2 waitSpot = bobberPosition - direction * (mouthReach + nibbleBackoff) * FishSize();
+		Vector2 mouthSpot = bobberPosition - direction * mouthReach * FishSize();
 
 		int nibbles = random.RandiRange(minNibbles, maxNibbles);
 		if (nibbles == 0) {
@@ -441,6 +442,12 @@ public partial class BiteController : Node2D
 	private Vector2 BobberOffset(float screenPixels)
 	{
 		return new Vector2(0f, screenPixels / fishingRod.Bobber.Scale.Y);
+	}
+
+	// How many times bigger than normal the biting fish is (FishData.Scale), so its mouth still lands on the bobber
+	private float FishSize()
+	{
+		return fish.Data != null ? fish.Data.Scale : 1f;
 	}
 
 	private Vector2 DirectionToBobber()

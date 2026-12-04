@@ -1,5 +1,6 @@
 
 using Godot;
+using System.Collections.Generic;
 
 public partial class GameHud : Control
 {
@@ -28,8 +29,7 @@ public partial class GameHud : Control
 		UpdateTimerDisplay();
 		UpdateScoreDisplay();
 
-		// We'll connect this to SaveManager in a later step.
-		HighScoreValue.Text = "0";
+		HighScoreValue.Text = BestScore().ToString();
 	}
 
 	public override void _Process(double delta)
@@ -79,6 +79,20 @@ public partial class GameHud : Control
 	private void UpdateScoreDisplay()
 	{
 		ScoreValue.Text = _currentScore.ToString();
+	}
+
+	// Top score on this game's high score list, or 0 if it hasn't been played yet.
+	// Uses GameId if it's set in the Inspector, otherwise the game picked on the main menu.
+	private int BestScore()
+	{
+		string game = string.IsNullOrEmpty(GameId) ? SceneManager.Instance?.SelectedGame : GameId;
+		if (string.IsNullOrEmpty(game) || SaveManager.Instance == null)
+		{
+			return 0;
+		}
+
+		List<HighScoreEntry> scores = SaveManager.Instance.GetHighScores(game);
+		return scores.Count > 0 ? scores[0].Score : 0;
 	}
 
 	public void ResetHud()

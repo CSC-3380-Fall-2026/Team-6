@@ -25,8 +25,11 @@ public static class FishRegistry
             return _fish;
         }
 
-        foreach (string file in directory.GetFiles())
+        foreach (string listed in directory.GetFiles())
         {
+            // An exported game renames each .tres to .tres.remap, so strip that to get the path to load
+            string file = listed.TrimSuffix(".remap");
+
             // only load .tres files
             if (!file.EndsWith(".tres", StringComparison.OrdinalIgnoreCase))
             {

@@ -190,7 +190,7 @@ public partial class FishingLevelManager : Node
         }
         foreach (Node child in _fishSpawner.GetChildren())
         {
-            if (child is Fish fish)
+            if (child is Fish fish && !fish.IsBiting)
             {
                 fish.Despawn();
             }

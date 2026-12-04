@@ -90,7 +90,7 @@ public partial class PauseMenu : Node
 			if (IsOpen) {
 				GetViewport().SetInputAsHandled();
 				Close();
-			} else if (InGameScene()) {
+			} else if (InGameScene() && !GetTree().Paused) {
 				GetViewport().SetInputAsHandled();
 				Open();
 			}
