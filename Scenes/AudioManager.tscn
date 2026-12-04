@@ -18,6 +18,8 @@
 [ext_resource type="AudioStream" uid="uid://ytqougexa818" path="res://Assets/Audio/SFX/Pond/Fish Bite.mp3" id="12_ihc6m"]
 [ext_resource type="AudioStream" uid="uid://vodulf8xxwh2" path="res://Assets/Audio/SFX/Pond/Caught a Fish!.mp3" id="14_l7ub6"]
 [ext_resource type="AudioStream" uid="uid://bnp8o4j03sme6" path="res://Assets/Audio/SFX/Pond/New Fish!.mp3" id="15_wknow"]
+[ext_resource type="AudioStream" uid="uid://bf4aue8mcj0qe" path="res://Assets/Audio/Ambience/Pond Ambience.ogg" id="19_f7thf"]
+[ext_resource type="AudioStream" uid="uid://dxdw5k0tqntiw" path="res://Assets/Audio/Ambience/Frog Croak.wav" id="20_x78ut"]
 
 [sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_sjlri"]
 random_pitch = 1.2368467
@@ -49,9 +51,15 @@ catchSound = SubResource("AudioStreamRandomizer_0smbx")
 caughtFishJingleSound = ExtResource("14_l7ub6")
 newFishSound = ExtResource("15_wknow")
 fishEscapeSound = ExtResource("7_uh8h6")
-menuHoverVolumeDb = -2.0
-menuClickVolumeDb = 9.0
-castVolumeDb = 9.0
-cannotCastVolumeDb = -6.0
+menuHoverVolumeDb = -3.0
+pointsTickVolumeDb = 1.0
+castVolumeDb = -4.0
+cannotCastVolumeDb = -7.0
+bobberSplashVolumeDb = 5.0
+fishEscapeVolumeDb = -3.0
 menuTrack = ExtResource("8_os1x2")
 goneFishingTrack = ExtResource("9_ex3j2")
+pondAmbienceTrack = ExtResource("19_f7thf")
+pondAmbienceVolumeDb = 4.0
+frogCroakSound = ExtResource("20_x78ut")
+frogCroakVolumeDb = 4.0

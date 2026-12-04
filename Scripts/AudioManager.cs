@@ -53,8 +53,13 @@ public partial class AudioManager : Node
 	public const string GoneFishingMusic = "gone_fishing";
 	public const string FishNinjaMusic = "fish_ninja";
 
+	// Ambience track and one-shot names
+	public const string PondAmbience = "pond_ambience";
+	public const string FrogCroak = "frog_croak";
+
 	private const string SfxBus = "SFX";
 	private const string MusicBus = "Music";
+	private const string AmbienceBus = "Ambience";
 	private const string VolumeDbRangeHint = "-24,12,0.5";
 	private const int InvalidBusIndex = -1;
 	// How many copies of the same sound effect can play over each other, like several slices in a row
@@ -66,6 +71,8 @@ public partial class AudioManager : Node
 	private const float MinCooldownSeconds = 0f;
 	private const float DefaultMusicCooldownMinSeconds = 10.0f;
 	private const float DefaultMusicCooldownMaxSeconds = 25.0f;
+	private const float MinFadeSeconds = 0f;
+	private const float DefaultAmbienceFadeSeconds = 1.5f;
 
 	// Assigned in the Inspector. Leave a slot empty for no sound.
 	[ExportGroup("Sound Effects")]
@@ -117,15 +124,29 @@ public partial class AudioManager : Node
 	[Export] private float musicCooldownMinSeconds = DefaultMusicCooldownMinSeconds;
 	[Export] private float musicCooldownMaxSeconds = DefaultMusicCooldownMaxSeconds;
 
+	[ExportGroup("Ambience")]
+	[Export] private AudioStream pondAmbienceTrack;
+	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float pondAmbienceVolumeDb = DefaultVolumeDb;
+	[Export] private AudioStream frogCroakSound;
+	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float frogCroakVolumeDb = DefaultVolumeDb;
+	[Export] private float ambienceFadeSeconds = DefaultAmbienceFadeSeconds;
+
 	private readonly Dictionary<string, AudioStreamPlayer> sfxPlayers = new Dictionary<string, AudioStreamPlayer>();
 	private readonly Dictionary<string, AudioStream> musicTracks = new Dictionary<string, AudioStream>();
+	private readonly Dictionary<string, AudioStream> ambienceTracks = new Dictionary<string, AudioStream>();
+	private readonly Dictionary<string, float> ambienceTrackVolumesDb = new Dictionary<string, float>();
+	private readonly Dictionary<string, AudioStreamPlayer> ambienceSfxPlayers = new Dictionary<string, AudioStreamPlayer>();
 	// Two music players, so one track can fade out while the next one fades in
 	private AudioStreamPlayer musicA;
 	private AudioStreamPlayer musicB;
 	private AudioStreamPlayer currentMusic;
+	private AudioStreamPlayer ambiencePlayer;
 	private string currentTrack = "";
+	private string gapAmbienceTrack = "";
+	private bool gapAmbienceActive;
 	private Tween crossfade;
 	private Tween musicCooldownTween;
+	private Tween ambienceFadeTween;
 
 	public override void _Ready()
 	{
@@ -135,8 +156,10 @@ public partial class AudioManager : Node
 		}
 		Instance = this;
 
-		if (AudioServer.GetBusIndex(SfxBus) == InvalidBusIndex || AudioServer.GetBusIndex(MusicBus) == InvalidBusIndex) {
-			GD.PushWarning("AudioManager: the SFX and Music buses are missing from default_bus_layout.tres, so everything plays on Master");
+		if (AudioServer.GetBusIndex(SfxBus) == InvalidBusIndex
+			|| AudioServer.GetBusIndex(MusicBus) == InvalidBusIndex
+			|| AudioServer.GetBusIndex(AmbienceBus) == InvalidBusIndex) {
+			GD.PushWarning("AudioManager: the SFX, Music or Ambience bus is missing from default_bus_layout.tres, so missing buses play on Master");
 		}
 
 		AddSfx(MenuHover, menuHoverSound, menuHoverVolumeDb);
@@ -164,6 +187,11 @@ public partial class AudioManager : Node
 		musicA = AddMusicPlayer("MusicA");
 		musicB = AddMusicPlayer("MusicB");
 		currentMusic = musicA;
+
+		ambienceTracks[PondAmbience] = pondAmbienceTrack;
+		ambienceTrackVolumesDb[PondAmbience] = pondAmbienceVolumeDb;
+		ambiencePlayer = AddAmbiencePlayer("AmbiencePlayer");
+		AddAmbienceSfx(FrogCroak, frogCroakSound, frogCroakVolumeDb);
 	}
 
 	// Plays one of the sound effect names above. Does nothing if that sound hasn't been picked yet.
@@ -179,6 +207,42 @@ public partial class AudioManager : Node
 		if (player.Stream != null) {
 			player.Play();
 		}
+	}
+
+	// Plays an ambient one-shot sound effect routed through the Ambience bus.
+	public void PlayAmbienceSFX(string name)
+	{
+		if (string.IsNullOrEmpty(name)) {
+			return;
+		}
+		if (!ambienceSfxPlayers.TryGetValue(name, out AudioStreamPlayer player)) {
+			GD.PushError($"AudioManager: there's no ambience sound effect called '{name}'");
+			return;
+		}
+		if (player.Stream != null) {
+			player.Play();
+		}
+	}
+
+	// Sets the ambience track to fade in during music cooldown gaps for the current scene.
+	public void SetGapAmbience(string track)
+	{
+		if (string.IsNullOrEmpty(track)) {
+			ClearGapAmbience();
+			return;
+		}
+		if (!ambienceTracks.ContainsKey(track)) {
+			GD.PushError($"AudioManager: there's no ambience track called '{track}'");
+			return;
+		}
+		gapAmbienceTrack = track;
+	}
+
+	// Clears the gap ambience track and fades out any active gap ambience.
+	public void ClearGapAmbience()
+	{
+		gapAmbienceTrack = "";
+		FadeOutGapAmbience();
 	}
 
 	// Crossfades from the current music to one of the track names above. Call it from a scene's _Ready.
@@ -198,6 +262,7 @@ public partial class AudioManager : Node
 		currentMusic = currentMusic == musicA ? musicB : musicA;
 
 		musicCooldownTween?.Kill();
+		FadeOutGapAmbience();
 		crossfade?.Kill();
 		// Stop makes the fade wait along with the music while the game is paused
 		crossfade = CreateTween().SetParallel().SetPauseMode(Tween.TweenPauseMode.Stop);
@@ -235,6 +300,7 @@ public partial class AudioManager : Node
 		// Waits a random cooldown before replaying the track
 		player.Finished += () => {
 			if (player == currentMusic && player.Stream != null) {
+				FadeInGapAmbience();
 				musicCooldownTween?.Kill();
 				float minDelay = Mathf.Max(MinCooldownSeconds, musicCooldownMinSeconds);
 				float maxDelay = Mathf.Max(minDelay, musicCooldownMaxSeconds);
@@ -243,6 +309,7 @@ public partial class AudioManager : Node
 				musicCooldownTween.TweenInterval(delay);
 				musicCooldownTween.TweenCallback(Callable.From(() => {
 					if (player == currentMusic && player.Stream != null) {
+						FadeOutGapAmbience();
 						player.Play();
 					}
 				}));
@@ -250,5 +317,93 @@ public partial class AudioManager : Node
 		};
 		AddChild(player);
 		return player;
+	}
+
+	//All this is just so our ambience mixes in well with the music without playing over it.
+	private AudioStreamPlayer AddAmbiencePlayer(string name)
+	{
+		AudioStreamPlayer player = new AudioStreamPlayer {
+			Name = name,
+			Bus = AmbienceBus,
+			ProcessMode = ProcessModeEnum.Pausable,
+		};
+		player.Finished += () => {
+			if (gapAmbienceActive && player.Stream != null) {
+				player.Play();
+			}
+		};
+		AddChild(player);
+		return player;
+	}
+
+	private void AddAmbienceSfx(string name, AudioStream stream, float volumeDb = DefaultVolumeDb)
+	{
+		AudioStreamPlayer player = new AudioStreamPlayer {
+			Name = name,
+			Stream = stream,
+			Bus = AmbienceBus,
+			VolumeDb = volumeDb,
+			MaxPolyphony = VoicesPerSound,
+			ProcessMode = ProcessModeEnum.Pausable,
+		};
+		AddChild(player);
+		ambienceSfxPlayers[name] = player;
+	}
+
+	
+	private void FadeInGapAmbience()
+	{
+		if (ambiencePlayer == null || string.IsNullOrEmpty(gapAmbienceTrack)) {
+			return;
+		}
+		if (!ambienceTracks.TryGetValue(gapAmbienceTrack, out AudioStream stream) || stream == null) {
+			return;
+		}
+
+		gapAmbienceActive = true;
+		ambienceFadeTween?.Kill();
+
+		float targetVolumeDb = ambienceTrackVolumesDb.TryGetValue(gapAmbienceTrack, out float volumeDb)
+			? volumeDb
+			: DefaultVolumeDb;
+		float targetLinearVolume = Mathf.DbToLinear(targetVolumeDb);
+
+		ambiencePlayer.Stream = stream;
+		if (ambienceFadeSeconds <= MinFadeSeconds) {
+			ambiencePlayer.VolumeLinear = targetLinearVolume;
+			if (!ambiencePlayer.Playing) {
+				ambiencePlayer.Play();
+			}
+			return;
+		}
+
+		if (!ambiencePlayer.Playing) {
+			ambiencePlayer.VolumeLinear = SilentLinearVolume;
+			ambiencePlayer.Play();
+		}
+		ambienceFadeTween = CreateTween().SetPauseMode(Tween.TweenPauseMode.Stop);
+		ambienceFadeTween.TweenProperty(ambiencePlayer, "volume_linear", targetLinearVolume, ambienceFadeSeconds);
+	}
+
+	private void FadeOutGapAmbience()
+	{
+		gapAmbienceActive = false;
+		ambienceFadeTween?.Kill();
+
+		if (ambiencePlayer == null || !ambiencePlayer.Playing) {
+			return;
+		}
+
+		if (ambienceFadeSeconds <= MinFadeSeconds) {
+			ambiencePlayer.Stop();
+			ambiencePlayer.VolumeLinear = SilentLinearVolume;
+			return;
+		}
+
+		ambienceFadeTween = CreateTween().SetPauseMode(Tween.TweenPauseMode.Stop);
+		ambienceFadeTween.TweenProperty(ambiencePlayer, "volume_linear", SilentLinearVolume, ambienceFadeSeconds);
+		ambienceFadeTween.TweenCallback(Callable.From(() => {
+			ambiencePlayer.Stop();
+		}));
 	}
 }

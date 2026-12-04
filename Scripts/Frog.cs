@@ -17,6 +17,11 @@ public partial class Frog : AnimatedSprite2D
 
     private const int RestFrame = 0;
     private const int MaxSpotTries = 12; // tries to find dry spot before skipping this hop
+    private const float CroakChance = 0.45f;
+    private const ulong MinCroakIntervalMs = 6000;
+
+    private static bool _hasCroaked;
+    private static ulong _lastCroakMs;
 
     private Vector2 _home; // where it was placed in screen
     private Timer _waitTimer;
@@ -55,10 +60,27 @@ public partial class Frog : AnimatedSprite2D
         FlipH = goingRight != _drawnFacingRight;
 
         Play(_hopAnimation);
+        TryPlayCroak();
 
         // slid to landing spot over exactly as long as animation lasts
         Tween jump = CreateTween();
         jump.TweenProperty(this, "position", landing, HopDuration());
+    }
+
+    private void TryPlayCroak()
+    {
+        if (GD.Randf() >= CroakChance)
+        {
+            return;
+        }
+        ulong nowMs = Time.GetTicksMsec();
+        if (_hasCroaked && nowMs - _lastCroakMs < MinCroakIntervalMs)
+        {
+            return;
+        }
+        _hasCroaked = true;
+        _lastCroakMs = nowMs;
+        AudioManager.Instance?.PlayAmbienceSFX(AudioManager.FrogCroak);
     }
 
     private void OnHopFinished()

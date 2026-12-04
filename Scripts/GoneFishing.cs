@@ -12,5 +12,11 @@ public partial class GoneFishing : Node
     public override void _Ready()
     {
         AudioManager.Instance?.PlayMusic(AudioManager.GoneFishingMusic);
+        AudioManager.Instance?.SetGapAmbience(AudioManager.PondAmbience);
+    }
+
+    public override void _ExitTree()
+    {
+        AudioManager.Instance?.ClearGapAmbience();
     }
 }

@@ -165,3 +165,4 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_mvtk4")
 theme_override_styles/focus = SubResource("StyleBoxFlat_nr1gc")
 text = "X"
 script = ExtResource("2_mvtk4")
+PlayClickSfx = false
