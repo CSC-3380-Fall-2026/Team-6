@@ -380,6 +380,21 @@ public partial class FishingRod : Node2D
 
 
 	// HELPERS
+	// called by BiteController when player didn't reel in fast enough
+	// fish lets go and line reels back in empty
+	public void FishEscaped()
+	{
+		if (State != RodState.Bite)
+		{
+			return;
+		}
+
+		_hookedFish = null;
+		_fishHooked = false;
+		_canReel = false;
+		StartReel(); // with no hooked fish, this just brings bobber back to rod
+	}
+	
 	private void SetState(RodState newState)
 	{
 		State = newState;
