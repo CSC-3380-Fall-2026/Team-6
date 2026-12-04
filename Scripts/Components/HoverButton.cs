@@ -8,6 +8,7 @@ public partial class HoverButton : Button
 
     [Export] private float hoverScale = 1.1f;
     [Export] private float time = 0.1f;
+    [Export] public bool PlayClickSfx { get; set; } = true;
     private Tween tween;
 
     public override void _Ready()
@@ -31,7 +32,7 @@ public partial class HoverButton : Button
 
     private void OnButtonPressed()
     {
-        if (!Disabled && ButtonMask != NoButtonMask)
+        if (PlayClickSfx && !Disabled && ButtonMask != NoButtonMask)
         {
             AudioManager.Instance?.PlaySFX(AudioManager.MenuClick);
         }

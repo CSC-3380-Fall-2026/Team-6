@@ -7,9 +7,6 @@ using System.Collections.Generic;
 // pressing every button under this node's parent. It also plays the menu hover and click sounds.
 public partial class CrosshairButtons : Node
 {
-	// Start buttons play GameStart instead of MenuClick so the two sounds don't overlap
-	private static readonly string[] SilentClickButtonNames = { "GoneFishingButton", "FishNinjaButton" };
-
 	private readonly List<BaseButton> buttons = new List<BaseButton>();
 	private WiimoteManager wiimote;
 	private BaseButton hoveredButton;
@@ -71,11 +68,16 @@ public partial class CrosshairButtons : Node
 
 		BaseButton button = ButtonUnderCrosshair();
 		if (button != null) {
-			if (System.Array.IndexOf(SilentClickButtonNames, button.Name) < 0) {
+			if (ShouldPlayClickSfx(button)) {
 				AudioManager.Instance?.PlaySFX(AudioManager.MenuClick);
 			}
 			button.EmitSignal(BaseButton.SignalName.Pressed);
 		}
+	}
+
+	private static bool ShouldPlayClickSfx(BaseButton button)
+	{
+		return !(button is HoverButton hoverButton && !hoverButton.PlayClickSfx);
 	}
 
 	// The button the crosshair is over, or null if it isn't over one
