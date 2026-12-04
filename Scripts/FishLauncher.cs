@@ -194,6 +194,7 @@ public partial class FishLauncher : Node
 	private void OnFishFellOffScreen(NinjaFish fish)
 	{
 		if (fish.ShouldCut) {
+			AudioManager.Instance?.PlaySFX(AudioManager.LifeLost);
 			EmitSignal(SignalName.FishMissed, fish.Data);
 		}
 	}

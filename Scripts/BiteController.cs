@@ -327,6 +327,7 @@ public partial class BiteController : Node2D
 	// A hard nibble: the bobber sinks partway and fades a little, holds there, then floats back up
 	private void PullBobberUnder()
 	{
+		AudioManager.Instance?.PlaySFX(AudioManager.Nibble);
 		Sprite2D bobber = fishingRod.Bobber;
 		bobberMotion?.Kill();
 		bobberMotion = CreateTween().SetParallel();
@@ -350,6 +351,7 @@ public partial class BiteController : Node2D
 
 	private void TwitchBobber()
 	{
+		AudioManager.Instance?.PlaySFX(AudioManager.Nibble);
 		Sprite2D bobber = fishingRod.Bobber;
 		bobberMotion?.Kill();
 		bobberMotion = CreateTween();
@@ -388,6 +390,7 @@ public partial class BiteController : Node2D
 			alert = biteAlertScene.Instantiate<BiteAlert>();
 			AddChild(alert);
 			alert.GlobalPosition = bobberPosition;
+			AudioManager.Instance?.PlaySFX(AudioManager.Bite);
 		}));
 
 	}
@@ -399,6 +402,7 @@ public partial class BiteController : Node2D
 		if (IsInstanceValid(fish)) {
 			fish.IsBiting = false;
 			fish.SetTarget(FleeSpot());
+			AudioManager.Instance?.PlaySFX(AudioManager.FishEscape);
 		}
 		fish = null;
 	}

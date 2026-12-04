@@ -234,6 +234,7 @@ public partial class FishingRod : Node2D
         {
             _castSound.Play();
         }
+		AudioManager.Instance?.PlaySFX(AudioManager.Cast);
 		Vector2 start = GetTipGlobalPosition();
 		float distance = start.DistanceTo(target);
 		float duration = Mathf.Max(0.25f, distance / _flightSpeed);
@@ -256,6 +257,7 @@ public partial class FishingRod : Node2D
         {
             _splashSound.Play();
         }
+		AudioManager.Instance?.PlaySFX(AudioManager.BobberSplash);
 		_landedPosition = target;
 		_timeInWater = 0f;
 		_bobTime = 0f;
@@ -267,6 +269,7 @@ public partial class FishingRod : Node2D
 
 	private void FailCast(Vector2 aim)
 	{
+		AudioManager.Instance?.PlaySFX(AudioManager.CannotCast);
 		// wiggle so players knows click registered but didn't work
 		_activeTween?.Kill();
 		_activeTween = CreateTween();
@@ -317,6 +320,10 @@ public partial class FishingRod : Node2D
         {
             _reelSound.Play();
         }
+		if (IsInstanceValid(_hookedFish))
+		{
+			AudioManager.Instance?.PlaySFX(AudioManager.Catch);
+		}
 		SetState(RodState.Reeling);
 
 		Vector2 from = _bobber.GlobalPosition;
