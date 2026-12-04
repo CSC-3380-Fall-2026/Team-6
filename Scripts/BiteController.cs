@@ -200,12 +200,13 @@ public partial class BiteController : Node2D
 		}
 
 		// Pulling while the fish is only nibbling spooks it, and the line comes back in so the player has to cast again
+		bool fishEngagedBobber = stage == Stage.Nibbling || stage == Stage.Hooked;
 		if (stage == Stage.Nibbling && state == FishingRod.RodState.Reeling)
 		{
 			ShowTooEarly();
 		}
 
-		LetFishGo();
+		LetFishGo(fishEngagedBobber);
 		ResetBobber();
 
 		if (alert != null)
@@ -442,19 +443,21 @@ public partial class BiteController : Node2D
 			alert.Dismiss();
 			alert = null;
 		}
-		LetFishGo();
+		LetFishGo(true);
 		ResetBobber();
 		fishingRod.FishEscaped();
 	}
 
 	// Hands the fish back to its own swimming, darting away from the bobber
-	private void LetFishGo()
+	private void LetFishGo(bool playEscapeSfx)
 	{
 		StopFishMotion();
 		if (IsInstanceValid(fish)) {
 			fish.IsBiting = false;
 			fish.SetTarget(FleeSpot());
-			AudioManager.Instance?.PlaySFX(AudioManager.FishEscape);
+			if (playEscapeSfx) {
+				AudioManager.Instance?.PlaySFX(AudioManager.FishEscape);
+			}
 		}
 		fish = null;
 	}
