@@ -4,11 +4,10 @@ using System.Collections.Generic;
 public partial class SliceDetector : Node2D
 {
 	// References to the cursor, fish launcher, and HUD assigned in the Inspector.
-	[Export] private CanvasLayer cursorLayer;
 	private CursorNode cursor;
 	[Export] private FishLauncher fishLauncher;
 	[Export] private GameHud gameHud;
-
+	[Export] private ComboManager comboManager;
 	// Minimum swipe speed required to slice fish, measured in pixels per second.
 	[Export] private float minimumSwipeSpeed = 500f;
 
@@ -29,6 +28,7 @@ public partial class SliceDetector : Node2D
 	private bool slicing;
 	private Vector2 previousPosition;
 	private double elapsedTime;
+	private int fishThisSwipe;
 
 	private readonly List<TimedSample> swipeHistory = new List<TimedSample>();
 	private readonly List<TimedSample> trailSamples = new List<TimedSample>();
@@ -50,10 +50,7 @@ public partial class SliceDetector : Node2D
 	// Checks the required references, creates the blade trail, and connects cursor input signals.
 	public override void _Ready()
 	{
-		if (cursorLayer != null)
-		{
-			cursor = cursorLayer.GetNode<CursorNode>("CursorNode");
-		}
+		cursor = GetTree().Root.GetNodeOrNull<CursorNode>("Cursor/CursorNode");
 
 		if (cursor == null || fishLauncher == null || gameHud == null)
 		{
@@ -86,6 +83,16 @@ public partial class SliceDetector : Node2D
 
 		cursor.PrimaryPressed += OnPrimaryPressed;
 		cursor.PrimaryReleased += OnPrimaryReleased;
+	}
+
+	// The cursor is an autoload that outlives this scene, so stop listening to it
+	public override void _ExitTree()
+	{
+		if (cursor != null)
+		{
+			cursor.PrimaryPressed -= OnPrimaryPressed;
+			cursor.PrimaryReleased -= OnPrimaryReleased;
+		}
 	}
 
 	// Tracks cursor movement, calculates swipe speed, checks for fish intersections, and updates the fading trail.
@@ -155,6 +162,7 @@ public partial class SliceDetector : Node2D
 	{
 		slicing = true;
 		previousPosition = position;
+		fishThisSwipe = 0;
 
 		swipeHistory.Clear();
 		swipeHistory.Add(new TimedSample(position, elapsedTime));
@@ -171,11 +179,13 @@ public partial class SliceDetector : Node2D
 	{
 		slicing = false;
 		swipeHistory.Clear();
+		comboManager?.SwipeEnded(fishThisSwipe, position);
+		fishThisSwipe = 0;
 	}
 
 	private void OnFishSliced(NinjaFish fish, Vector2 direction)
 	{
-		int points = fish.Data.Points;
+		int points = comboManager != null ? comboManager.FishCut(fish) : fish.Data.Points;
 		gameHud.AddScore(points);
 
 		ScorePopup popup = new ScorePopup();
@@ -209,6 +219,7 @@ public partial class SliceDetector : Node2D
 
 			fish.Sliced += OnFishSliced;
 			fish.Split(to - from);
+			fishThisSwipe++;
 		}
 	}
 
