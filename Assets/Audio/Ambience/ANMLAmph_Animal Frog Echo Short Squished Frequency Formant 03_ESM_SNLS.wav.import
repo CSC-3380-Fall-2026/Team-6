@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://dxdw5k0tqntiw"
+path="res://.godot/imported/ANMLAmph_Animal Frog Echo Short Squished Frequency Formant 03_ESM_SNLS.wav-466f7e9ccfe7f97a0174888d5dbf227f.sample"
+
+[deps]
+
+source_file="res://Assets/Audio/Ambience/ANMLAmph_Animal Frog Echo Short Squished Frequency Formant 03_ESM_SNLS.wav"
+dest_files=["res://.godot/imported/ANMLAmph_Animal Frog Echo Short Squished Frequency Formant 03_ESM_SNLS.wav-466f7e9ccfe7f97a0174888d5dbf227f.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2
