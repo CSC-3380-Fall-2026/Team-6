@@ -12,21 +12,41 @@ public partial class AudioManager : Node
 	// Lets any script call AudioManager.Instance.PlaySFX(AudioManager.Catch)
 	public static AudioManager Instance { get; private set; }
 
-	// Sound effect names for PlaySFX
+	// Sound effect names for PlaySFX, UI.
 	public const string MenuHover = "menu_hover";
 	public const string MenuClick = "menu_click";
+	public const string GameStart = "game_start";
+	public const string PauseOpen = "pause_open";
+	public const string PauseClose = "pause_close";
+	public const string PointsTick = "points_tick";
+
+	//Gone Fishing Specific SFX
 	public const string Cast = "cast";
+	public const string CannotCast = "cannot_cast";
 	public const string BobberSplash = "bobber_splash";
+	public const string Nibble = "nibble";
+	public const string Bite = "bite";
 	public const string Catch = "catch";
+	public const string CaughtFishJingle = "caught_fish_jingle";
+	public const string NewFish = "new_fish";
 	public const string FishEscape = "fish_escape";
+
+
+
+	//Fish Ninja Specific SFX
 	public const string Slice = "slice";
 	public const string LifeLost = "life_lost";
 	public const string GameOver = "game_over";
 
+
+
+
 	// Every sound effect name, comma separated, for the Inspector. Clickable uses it with PropertyHint.EnumSuggestion
 	// to show these names as a dropdown on its hover and click sounds, while still allowing the field to be left blank for no sound.
-	public const string SfxNames = MenuHover + "," + MenuClick + "," + Cast + "," + BobberSplash + "," + Catch + ","
-		+ FishEscape + "," + Slice + "," + LifeLost + "," + GameOver;
+	public const string SfxNames = MenuHover + "," + MenuClick + "," + Cast + "," + CannotCast + "," + BobberSplash + ","
+		+ Nibble + "," + Bite + "," + Catch + "," + CaughtFishJingle + "," + NewFish + "," + FishEscape + ","
+		+ Slice + "," + LifeLost + "," + GameOver + ","
+		+ GameStart + "," + PauseOpen + "," + PauseClose + "," + PointsTick;
 
 	// Music track names for PlayMusic
 	public const string MenuMusic = "menu";
@@ -35,27 +55,67 @@ public partial class AudioManager : Node
 
 	private const string SfxBus = "SFX";
 	private const string MusicBus = "Music";
+	private const string VolumeDbRangeHint = "-24,12,0.5";
+	private const int InvalidBusIndex = -1;
 	// How many copies of the same sound effect can play over each other, like several slices in a row
 	private const int VoicesPerSound = 4;
+	private const float DefaultVolumeDb = 0.0f;
+	private const float SilentLinearVolume = 0f;
+	private const float FullLinearVolume = 1f;
+	private const float DefaultCrossfadeSeconds = 0.75f;
+	private const float MinCooldownSeconds = 0f;
+	private const float DefaultMusicCooldownMinSeconds = 10.0f;
+	private const float DefaultMusicCooldownMaxSeconds = 25.0f;
 
 	// Assigned in the Inspector. Leave a slot empty for no sound.
 	[ExportGroup("Sound Effects")]
 	[Export] private AudioStream menuHoverSound;
 	[Export] private AudioStream menuClickSound;
+	[Export] private AudioStream gameStartSound;
+	[Export] private AudioStream pauseOpenSound;
+	[Export] private AudioStream pauseCloseSound;
+	[Export] private AudioStream pointsTickSound;
 	[Export] private AudioStream castSound;
+	[Export] private AudioStream cannotCastSound;
 	[Export] private AudioStream bobberSplashSound;
+	[Export] private AudioStream nibbleSound;
+	[Export] private AudioStream biteSound;
 	[Export] private AudioStream catchSound;
+	[Export] private AudioStream caughtFishJingleSound;
+	[Export] private AudioStream newFishSound;
 	[Export] private AudioStream fishEscapeSound;
 	[Export] private AudioStream sliceSound;
 	[Export] private AudioStream lifeLostSound;
 	[Export] private AudioStream gameOverSound;
 
-	// Turn on Loop in each music file's Import settings so it loops without a gap
+	[ExportSubgroup("Volume Offsets (dB)")]
+	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float menuHoverVolumeDb = DefaultVolumeDb;
+	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float menuClickVolumeDb = DefaultVolumeDb;
+	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float gameStartVolumeDb = DefaultVolumeDb;
+	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float pauseOpenVolumeDb = DefaultVolumeDb;
+	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float pauseCloseVolumeDb = DefaultVolumeDb;
+	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float pointsTickVolumeDb = DefaultVolumeDb;
+	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float castVolumeDb = DefaultVolumeDb;
+	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float cannotCastVolumeDb = DefaultVolumeDb;
+	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float bobberSplashVolumeDb = DefaultVolumeDb;
+	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float nibbleVolumeDb = DefaultVolumeDb;
+	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float biteVolumeDb = DefaultVolumeDb;
+	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float catchVolumeDb = DefaultVolumeDb;
+	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float caughtFishJingleVolumeDb = DefaultVolumeDb;
+	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float newFishVolumeDb = DefaultVolumeDb;
+	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float fishEscapeVolumeDb = DefaultVolumeDb;
+	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float sliceVolumeDb = DefaultVolumeDb;
+	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float lifeLostVolumeDb = DefaultVolumeDb;
+	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float gameOverVolumeDb = DefaultVolumeDb;
+
+	// Leave Loop off in each music file's Import settings so Finished fires and triggers the cooldown
 	[ExportGroup("Music")]
 	[Export] private AudioStream menuTrack;
 	[Export] private AudioStream goneFishingTrack;
 	[Export] private AudioStream fishNinjaTrack;
-	[Export] private float crossfadeSeconds = 0.75f;
+	[Export] private float crossfadeSeconds = DefaultCrossfadeSeconds;
+	[Export] private float musicCooldownMinSeconds = DefaultMusicCooldownMinSeconds;
+	[Export] private float musicCooldownMaxSeconds = DefaultMusicCooldownMaxSeconds;
 
 	private readonly Dictionary<string, AudioStreamPlayer> sfxPlayers = new Dictionary<string, AudioStreamPlayer>();
 	private readonly Dictionary<string, AudioStream> musicTracks = new Dictionary<string, AudioStream>();
@@ -65,6 +125,7 @@ public partial class AudioManager : Node
 	private AudioStreamPlayer currentMusic;
 	private string currentTrack = "";
 	private Tween crossfade;
+	private Tween musicCooldownTween;
 
 	public override void _Ready()
 	{
@@ -74,19 +135,28 @@ public partial class AudioManager : Node
 		}
 		Instance = this;
 
-		if (AudioServer.GetBusIndex(SfxBus) == -1 || AudioServer.GetBusIndex(MusicBus) == -1) {
+		if (AudioServer.GetBusIndex(SfxBus) == InvalidBusIndex || AudioServer.GetBusIndex(MusicBus) == InvalidBusIndex) {
 			GD.PushWarning("AudioManager: the SFX and Music buses are missing from default_bus_layout.tres, so everything plays on Master");
 		}
 
-		AddSfx(MenuHover, menuHoverSound);
-		AddSfx(MenuClick, menuClickSound);
-		AddSfx(Cast, castSound);
-		AddSfx(BobberSplash, bobberSplashSound);
-		AddSfx(Catch, catchSound);
-		AddSfx(FishEscape, fishEscapeSound);
-		AddSfx(Slice, sliceSound);
-		AddSfx(LifeLost, lifeLostSound);
-		AddSfx(GameOver, gameOverSound);
+		AddSfx(MenuHover, menuHoverSound, menuHoverVolumeDb);
+		AddSfx(MenuClick, menuClickSound, menuClickVolumeDb);
+		AddSfx(GameStart, gameStartSound, gameStartVolumeDb);
+		AddSfx(PauseOpen, pauseOpenSound, pauseOpenVolumeDb);
+		AddSfx(PauseClose, pauseCloseSound, pauseCloseVolumeDb);
+		AddSfx(PointsTick, pointsTickSound, pointsTickVolumeDb);
+		AddSfx(Cast, castSound, castVolumeDb);
+		AddSfx(CannotCast, cannotCastSound, cannotCastVolumeDb);
+		AddSfx(BobberSplash, bobberSplashSound, bobberSplashVolumeDb);
+		AddSfx(Nibble, nibbleSound, nibbleVolumeDb);
+		AddSfx(Bite, biteSound, biteVolumeDb);
+		AddSfx(Catch, catchSound, catchVolumeDb);
+		AddSfx(CaughtFishJingle, caughtFishJingleSound, caughtFishJingleVolumeDb);
+		AddSfx(NewFish, newFishSound, newFishVolumeDb);
+		AddSfx(FishEscape, fishEscapeSound, fishEscapeVolumeDb);
+		AddSfx(Slice, sliceSound, sliceVolumeDb);
+		AddSfx(LifeLost, lifeLostSound, lifeLostVolumeDb);
+		AddSfx(GameOver, gameOverSound, gameOverVolumeDb);
 
 		musicTracks[MenuMusic] = menuTrack;
 		musicTracks[GoneFishingMusic] = goneFishingTrack;
@@ -127,25 +197,27 @@ public partial class AudioManager : Node
 		AudioStreamPlayer fadingOut = currentMusic;
 		currentMusic = currentMusic == musicA ? musicB : musicA;
 
+		musicCooldownTween?.Kill();
 		crossfade?.Kill();
 		// Stop makes the fade wait along with the music while the game is paused
 		crossfade = CreateTween().SetParallel().SetPauseMode(Tween.TweenPauseMode.Stop);
-		crossfade.TweenProperty(fadingOut, "volume_linear", 0f, crossfadeSeconds);
+		crossfade.TweenProperty(fadingOut, "volume_linear", SilentLinearVolume, crossfadeSeconds);
 		if (stream != null) {
 			currentMusic.Stream = stream;
-			currentMusic.VolumeLinear = 0f;
+			currentMusic.VolumeLinear = SilentLinearVolume;
 			currentMusic.Play();
-			crossfade.TweenProperty(currentMusic, "volume_linear", 1f, crossfadeSeconds);
+			crossfade.TweenProperty(currentMusic, "volume_linear", FullLinearVolume, crossfadeSeconds);
 		}
 		crossfade.Chain().TweenCallback(Callable.From(fadingOut.Stop));
 	}
 
-	private void AddSfx(string name, AudioStream stream)
+	private void AddSfx(string name, AudioStream stream, float volumeDb = DefaultVolumeDb)
 	{
 		AudioStreamPlayer player = new AudioStreamPlayer {
 			Name = name,
 			Stream = stream,
 			Bus = SfxBus,
+			VolumeDb = volumeDb,
 			MaxPolyphony = VoicesPerSound,
 		};
 		AddChild(player);
@@ -160,10 +232,20 @@ public partial class AudioManager : Node
 			// This manager keeps running while paused so menu sounds still play, but the music pauses
 			ProcessMode = ProcessModeEnum.Pausable,
 		};
-		// Keeps the track looping even if Loop wasn't turned on when it was imported
+		// Waits a random cooldown before replaying the track
 		player.Finished += () => {
-			if (player == currentMusic) {
-				player.Play();
+			if (player == currentMusic && player.Stream != null) {
+				musicCooldownTween?.Kill();
+				float minDelay = Mathf.Max(MinCooldownSeconds, musicCooldownMinSeconds);
+				float maxDelay = Mathf.Max(minDelay, musicCooldownMaxSeconds);
+				float delay = (float)GD.RandRange(minDelay, maxDelay);
+				musicCooldownTween = CreateTween().SetPauseMode(Tween.TweenPauseMode.Stop);
+				musicCooldownTween.TweenInterval(delay);
+				musicCooldownTween.TweenCallback(Callable.From(() => {
+					if (player == currentMusic && player.Stream != null) {
+						player.Play();
+					}
+				}));
 			}
 		};
 		AddChild(player);
