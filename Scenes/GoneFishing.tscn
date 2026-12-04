@@ -38,6 +38,7 @@
 [ext_resource type="Script" uid="uid://ffgpxd1a6iw1" path="res://Scripts/FishingLevelManager.cs" id="31_cs8w8"]
 [ext_resource type="Texture2D" uid="uid://373bir2hsav2" path="res://Assets/Pond/dirt.png" id="31_o6uj6"]
 [ext_resource type="PackedScene" uid="uid://brqwf7lix4d0v" path="res://Scenes/BiteAlert.tscn" id="32_alert"]
+[ext_resource type="Script" uid="uid://b572gte1p7ilt" path="res://Scripts/CatchFeedback.cs" id="36_kdkqv"]
 [ext_resource type="PackedScene" uid="uid://dgv6s2il8h20p" path="res://Scenes/PondFlowerBush.tscn" id="32_oum5a"]
 [ext_resource type="PackedScene" uid="uid://dhn3hkspja5dc" path="res://Scenes/PondTree.tscn" id="33_0di7p"]
 [ext_resource type="PackedScene" uid="uid://c7ueqxy66ict4" path="res://Scenes/PondBush.tscn" id="34_oum5a"]
@@ -284,10 +285,20 @@ theme_override_styles/background = SubResource("StyleBoxFlat_hlhnc")
 theme_override_styles/fill = SubResource("StyleBoxFlat_nr1gc")
 show_percentage = false
 
+[node name="CatchFeedback" type="Control" parent="HUDLayer" unique_id=214961855 node_paths=PackedStringArray("_fishingRod")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("36_kdkqv")
+_fishingRod = NodePath("../../RodPivot")
+
 [node name="BackToMainMenu" type="Node" parent="." unique_id=570052545]
 script = ExtResource("4_back")
 
-[node name="FishingLevelmanager" type="Node" parent="." unique_id=970986357 node_paths=PackedStringArray("_hud", "_fishSpawner", "_levelLabel", "_banner", "_statsLabel", "_levelProgress")]
+[node name="FishingLevelManager" type="Node" parent="." unique_id=970986357 node_paths=PackedStringArray("_hud", "_fishSpawner", "_levelLabel", "_banner", "_statsLabel", "_levelProgress")]
 script = ExtResource("31_cs8w8")
 _hud = NodePath("../HUDLayer/GameHud")
 _fishSpawner = NodePath("../FishSpawner")

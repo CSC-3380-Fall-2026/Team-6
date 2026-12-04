@@ -47,7 +47,7 @@ public partial class Butterfly : AnimatedSprite2D
 
         if (_rotateToFace)
         {
-            Rotation = Mathf.LerpAngle(Rotation, toTarget.Angle() * FacingOffset, _turnSpeed * step);
+            Rotation = Mathf.LerpAngle(Rotation, toTarget.Angle() + FacingOffset, _turnSpeed * step);
         }
         else
         {

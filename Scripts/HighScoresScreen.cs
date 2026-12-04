@@ -35,8 +35,8 @@ public partial class HighScoresScreen : Control
 
 			if (OS.IsDebugBuild())
 			{
-				wiimote.OnWiimote1Clicked += () => AddRandomScore(SceneManager.GoneFishingId);
-				wiimote.OnWiimote2Clicked += () => AddRandomScore(SceneManager.FishNinjaId);
+				wiimote.OnWiimote1Clicked += OnOnePressed;
+				wiimote.OnWiimote2Clicked += OnTwoPressed;
 			}
 		}
 
@@ -49,13 +49,9 @@ public partial class HighScoresScreen : Control
 	{
 		if (wiimote != null) {
 			wiimote.OnWiimoteBClicked -= OnBPressed;
+			wiimote.OnWiimote1Clicked -= OnOnePressed;
+			wiimote.OnWiimote2Clicked -= OnTwoPressed;
 		}
-
-		if (OS.IsDebugBuild())
-			{
-				wiimote.OnWiimote1Clicked -= () => AddRandomScore(SceneManager.GoneFishingId);
-				wiimote.OnWiimote2Clicked -= () => AddRandomScore(SceneManager.FishNinjaId);
-			}
 	}
 
 	public override void _UnhandledInput(InputEvent @event)
@@ -118,6 +114,17 @@ public partial class HighScoresScreen : Control
 			return parsed.ToString("MMM d, yyyy", CultureInfo.InvariantCulture);
 		}
 		return date;
+	}
+
+	// Debug builds: the remote's 1 and 2 buttons add a random Gone Fishing or Fish Ninja score
+	private void OnOnePressed()
+	{
+		AddRandomScore(SceneManager.GoneFishingId);
+	}
+
+	private void OnTwoPressed()
+	{
+		AddRandomScore(SceneManager.FishNinjaId);
 	}
 
 	// Debug only: stands in for a game ending, with a random score and run length
