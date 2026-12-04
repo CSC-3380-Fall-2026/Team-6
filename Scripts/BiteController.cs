@@ -70,6 +70,14 @@ public partial class BiteController : Node2D
 	[Export] private float dipDepth = 16f;
 	[Export] private float dippedAlpha = 0.15f;
 
+	[ExportGroup("ReactionWindow")]
+	// used when there's no level settings: seconds to reel in after a common fish bites
+	[Export] private float defaultReactionWindow = 1f;
+	// each rarity's share of level's reaction window in order: Common, Uncommon, Rare, Epic, Legendary
+	// 1 = full window, 0.5 = half as long
+	// rarer fish have to be reeled in faster
+	[Export] private float[] rarityWindowMultipliers = { 1f, 0.85f, 0.7f, 0.6f, 0.5f };
+
 	[ExportGroup("Swimming Away")]
 	// How far a scared fish swims from the bobber
 	[Export] private float fleeDistance = 300f;
@@ -90,6 +98,9 @@ public partial class BiteController : Node2D
 	// A common fish's BiteDelay. Fish with a longer BiteDelay (the rarer ones) are more cautious.
 	private const float CommonBiteDelay = 1f;
 	private const string DefaultTooEarlyAlertPath = "res://Scenes/TooEarlyAlert.tscn";
+	// no reaction window is ever shorter than this
+	private const float ShortestReactionWindow = 0.3f;
+	private const float FullWindow = 1f;
 	// A scared fish tries straight away from the bobber first, then swings this far to either side each try until it finds water
 	private const float FleeAngleStep = Mathf.Pi / 6f;
 	private const int FleeAngleSteps = 6;
@@ -102,6 +113,7 @@ public partial class BiteController : Node2D
 	private Tween schedule;
 	private Tween fishMotion;
 	private Tween bobberMotion;
+	private Tween escapeTimer; // counts down reaction window once fish bites
 	private BiteAlert alert;
 	private bool listening;
 
@@ -388,8 +400,48 @@ public partial class BiteController : Node2D
 			alert = biteAlertScene.Instantiate<BiteAlert>();
 			AddChild(alert);
 			alert.GlobalPosition = bobberPosition;
+
+			// reavtion window starts when "!" shows, since that's what player reacts to
+			escapeTimer?.Kill();
+			escapeTimer = CreateTween();
+			escapeTimer.TweenInterval(ReactionWindowFor(fish));
+			escapeTimer.TweenCallback(Callable.From(FishGotAway));
 		}));
 
+	}
+
+	// seconds the player has to reel in after fish bites: current level's reaction window times fish's rarity multiplier
+	private float ReactionWindowFor(Fish hooked)
+	{
+		float levelWindow = fishSpawner.CurrentLevelSettings?.ReactionWindow ?? defaultReactionWindow;
+		float rarity = FullWindow;
+		int index = (int)hooked.Data.Rarity;
+		if (rarityWindowMultipliers != null && index >= 0 && index < rarityWindowMultipliers.Length)
+		{
+			rarity = rarityWindowMultipliers[index];
+		}
+		return Mathf.Max(ShortestReactionWindow, levelWindow * rarity);
+	}
+
+	// player didn't reel in in time: fish let's go of bobber and swims off, line reel back in empty
+	private void FishGotAway()
+	{
+		if (stage != Stage.Hooked)
+		{
+			return;
+		}
+
+		// done with this cast, so rod reeling in below doesn't need anything else from here
+		stage = Stage.Idle;
+
+		if (alert != null)
+		{
+			alert.Dismiss();
+			alert = null;
+		}
+		LetFishGo();
+		ResetBobber();
+		fishingRod.FishEscaped();
 	}
 
 	// Hands the fish back to its own swimming, darting away from the bobber
@@ -426,6 +478,7 @@ public partial class BiteController : Node2D
 
 	private void StopFishMotion()
 	{
+		escapeTimer?.Kill();
 		schedule?.Kill();
 		fishMotion?.Kill();
 	}
