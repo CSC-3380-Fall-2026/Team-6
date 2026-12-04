@@ -1,7 +1,23 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cjtfslk0wwuay"]
 
 [ext_resource type="Script" uid="uid://7nf0ieed2qqo" path="res://Scripts/AudioManager.cs" id="1_audio"]
+[ext_resource type="AudioStream" uid="uid://dan8s8dgjy35c" path="res://Assets/Audio/SFX/UI/Hover.mp3" id="2_xb6i0"]
+[ext_resource type="AudioStream" uid="uid://clayxry4ybcfn" path="res://Assets/Audio/SFX/UI/UI Click.mp3" id="3_rw622"]
+[ext_resource type="AudioStream" uid="uid://c86tgsbq5dggp" path="res://Assets/Audio/SFX/Pond/rod cast.mp3" id="4_hhrx1"]
+[ext_resource type="AudioStream" uid="uid://dfvtq6qr2hsdm" path="res://Assets/Audio/SFX/Pond/Bobber hit water.mp3" id="5_v72tj"]
+[ext_resource type="AudioStream" uid="uid://wvbnhchwru2r" path="res://Assets/Audio/SFX/Pond/Water Splash 2 - Retro.wav" id="6_mctoy"]
+[ext_resource type="AudioStream" uid="uid://b5urdj3rvsmae" path="res://Assets/Audio/SFX/Pond/Fish Escape.wav" id="7_uh8h6"]
+[ext_resource type="AudioStream" uid="uid://dv716xpd75qv7" path="res://Assets/Audio/Music/River Master - The Angler's Dream - 24 Professional Angler- MENU!.mp3" id="8_os1x2"]
+[ext_resource type="AudioStream" uid="uid://4q7h1gajfhjg" path="res://Assets/Audio/Music/River Master - The Angler's Dream - 11 Exploring Upstream - Pond Music 1!.mp3" id="9_ex3j2"]
 
-[node name="AudioManager" type="Node"]
+[node name="AudioManager" type="Node" unique_id=1741804743]
 process_mode = 3
 script = ExtResource("1_audio")
+menuHoverSound = ExtResource("2_xb6i0")
+menuClickSound = ExtResource("3_rw622")
+castSound = ExtResource("4_hhrx1")
+bobberSplashSound = ExtResource("5_v72tj")
+catchSound = ExtResource("6_mctoy")
+fishEscapeSound = ExtResource("7_uh8h6")
+menuTrack = ExtResource("8_os1x2")
+goneFishingTrack = ExtResource("9_ex3j2")
