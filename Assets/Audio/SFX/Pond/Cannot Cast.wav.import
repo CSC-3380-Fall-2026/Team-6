@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://c3kmv1laoxmfe"
+path="res://.godot/imported/Cannot Cast.wav-bd440d52a1ae6f14ba9364ee8cfff34d.sample"
+
+[deps]
+
+source_file="res://Assets/Audio/SFX/Pond/Cannot Cast.wav"
+dest_files=["res://.godot/imported/Cannot Cast.wav-bd440d52a1ae6f14ba9364ee8cfff34d.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

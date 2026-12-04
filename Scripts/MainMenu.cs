@@ -48,11 +48,13 @@ public partial class MainMenu : Control
 
 	private void OnGoneFishingPressed()
 	{
+		AudioManager.Instance?.PlaySFX(AudioManager.GameStart);
 		SceneManager.Instance.StartGame(SceneManager.GoneFishingId, SceneManager.FishingLevel);
 	}
 
 	private void OnFishNinjaPressed()
 	{
+		AudioManager.Instance?.PlaySFX(AudioManager.GameStart);
 		SceneManager.Instance.StartGame(SceneManager.FishNinjaId, SceneManager.FishNinja);
 	}
 

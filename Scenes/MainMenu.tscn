@@ -578,6 +578,7 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_xim88")
 theme_override_styles/focus = SubResource("StyleBoxFlat_ut64v")
 text = "Gone Fishing"
 script = ExtResource("6_xim88")
+PlayClickSfx = false
 
 [node name="FishNinjaButton" type="Button" parent="." unique_id=1304846840]
 layout_mode = 0
@@ -593,6 +594,7 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_koqhg")
 theme_override_styles/focus = SubResource("StyleBoxFlat_hlhnc")
 text = "Fish Ninja"
 script = ExtResource("6_xim88")
+PlayClickSfx = false
 
 [node name="Circle" type="Panel" parent="." unique_id=1172068770]
 layout_mode = 0
@@ -632,7 +634,7 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_ut64v")
 text = "High Scores"
 script = ExtResource("6_xim88")
 
-[node name="QuitButton" type="Button" parent="."]
+[node name="QuitButton" type="Button" parent="." unique_id=934145632]
 layout_mode = 1
 anchors_preset = 3
 anchor_left = 1.0
@@ -654,7 +656,7 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_ut64v")
 text = "Quit Game"
 script = ExtResource("6_xim88")
 
-[node name="QuitBox" type="Control" parent="."]
+[node name="QuitBox" type="Control" parent="." unique_id=755301007]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -664,7 +666,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="DimBackground" type="ColorRect" parent="QuitBox"]
+[node name="DimBackground" type="ColorRect" parent="QuitBox" unique_id=1308785399]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -673,7 +675,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0, 0, 0, 0.11764706)
 
-[node name="Panel" type="Panel" parent="QuitBox"]
+[node name="Panel" type="Panel" parent="QuitBox" unique_id=1203239678]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -688,7 +690,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_quitpanel")
 
-[node name="Title" type="Label" parent="QuitBox/Panel"]
+[node name="Title" type="Label" parent="QuitBox/Panel" unique_id=571513424]
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
@@ -699,7 +701,7 @@ theme_override_font_sizes/font_size = 70
 text = "Close game?"
 horizontal_alignment = 1
 
-[node name="Buttons" type="HBoxContainer" parent="QuitBox/Panel"]
+[node name="Buttons" type="HBoxContainer" parent="QuitBox/Panel" unique_id=113724836]
 layout_mode = 1
 anchors_preset = 7
 anchor_left = 0.5
@@ -714,7 +716,7 @@ grow_horizontal = 2
 grow_vertical = 0
 theme_override_constants/separation = 50
 
-[node name="YesButton" type="Button" parent="QuitBox/Panel/Buttons"]
+[node name="YesButton" type="Button" parent="QuitBox/Panel/Buttons" unique_id=317451170]
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
@@ -726,7 +728,7 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_quitbutton")
 text = "Yes"
 script = ExtResource("6_xim88")
 
-[node name="NoButton" type="Button" parent="QuitBox/Panel/Buttons"]
+[node name="NoButton" type="Button" parent="QuitBox/Panel/Buttons" unique_id=2104541323]
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
@@ -738,7 +740,7 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_quitbutton")
 text = "No"
 script = ExtResource("6_xim88")
 
-[node name="CrosshairButtons" type="Node" parent="QuitBox"]
+[node name="CrosshairButtons" type="Node" parent="QuitBox" unique_id=250193265]
 script = ExtResource("6_crosshair")
 
 [node name="CrosshairButtons" type="Node" parent="." unique_id=1126375633]

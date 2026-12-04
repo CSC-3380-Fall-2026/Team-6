@@ -126,7 +126,8 @@ public partial class CatchFeedback: Control
     {
         ShowPointsPopup(points, dropPosition);
 
-        bool isNewFish = SaveManager.Instance.MarkFishCaught(fish.FishName);
+        bool isNewFish = SaveManager.Instance != null && SaveManager.Instance.MarkFishCaught(fish.FishName);
+        AudioManager.Instance?.PlaySFX(isNewFish ? AudioManager.NewFish : AudioManager.CaughtFishJingle);
         ShowCatchCard(fish, isNewFish);
     }
 

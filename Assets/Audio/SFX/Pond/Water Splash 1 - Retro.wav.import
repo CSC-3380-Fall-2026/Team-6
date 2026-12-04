@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://cn5k87otiupa7"
+path="res://.godot/imported/Water Splash 1 - Retro.wav-b8aa2a07d10c82bd1248d8660aa4ceed.sample"
+
+[deps]
+
+source_file="res://Assets/Audio/SFX/Pond/Water Splash 1 - Retro.wav"
+dest_files=["res://.godot/imported/Water Splash 1 - Retro.wav-b8aa2a07d10c82bd1248d8660aa4ceed.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

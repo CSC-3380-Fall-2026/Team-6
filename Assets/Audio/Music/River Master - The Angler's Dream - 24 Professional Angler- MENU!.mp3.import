@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://dv716xpd75qv7"
+path="res://.godot/imported/River Master - The Angler's Dream - 24 Professional Angler- MENU!.mp3-c31bd3e244b6a55e2af1f760bfd0f46a.mp3str"
+
+[deps]
+
+source_file="res://Assets/Audio/Music/River Master - The Angler's Dream - 24 Professional Angler- MENU!.mp3"
+dest_files=["res://.godot/imported/River Master - The Angler's Dream - 24 Professional Angler- MENU!.mp3-c31bd3e244b6a55e2af1f760bfd0f46a.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

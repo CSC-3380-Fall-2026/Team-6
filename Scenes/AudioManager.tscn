@@ -1,7 +1,65 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cjtfslk0wwuay"]
 
 [ext_resource type="Script" uid="uid://7nf0ieed2qqo" path="res://Scripts/AudioManager.cs" id="1_audio"]
+[ext_resource type="AudioStream" uid="uid://dan8s8dgjy35c" path="res://Assets/Audio/SFX/UI/Hover.mp3" id="2_xb6i0"]
+[ext_resource type="AudioStream" uid="uid://clayxry4ybcfn" path="res://Assets/Audio/SFX/UI/UI Click.mp3" id="3_rw622"]
+[ext_resource type="AudioStream" uid="uid://bth0hpdos422" path="res://Assets/Audio/SFX/UI/Game Start.wav" id="4_3yq88"]
+[ext_resource type="AudioStream" uid="uid://c86tgsbq5dggp" path="res://Assets/Audio/SFX/Pond/rod cast.mp3" id="4_hhrx1"]
+[ext_resource type="AudioStream" uid="uid://cyvsexck0ik4f" path="res://Assets/Audio/SFX/UI/Pause.wav" id="5_8ltcg"]
+[ext_resource type="AudioStream" uid="uid://dfvtq6qr2hsdm" path="res://Assets/Audio/SFX/Pond/Bobber hit water.mp3" id="5_v72tj"]
+[ext_resource type="AudioStream" uid="uid://dn23888dpnkrk" path="res://Assets/Audio/SFX/UI/Unpause.wav" id="6_f7thf"]
+[ext_resource type="AudioStream" uid="uid://wvbnhchwru2r" path="res://Assets/Audio/SFX/Pond/Water Splash 2 - Retro.wav" id="6_mctoy"]
+[ext_resource type="AudioStream" uid="uid://b5urdj3rvsmae" path="res://Assets/Audio/SFX/Pond/Fish Escape.wav" id="7_uh8h6"]
+[ext_resource type="AudioStream" uid="uid://ovaeu44vb2uq" path="res://Assets/Audio/SFX/UI/Points.wav" id="7_x78ut"]
+[ext_resource type="AudioStream" uid="uid://dv716xpd75qv7" path="res://Assets/Audio/Music/River Master - The Angler's Dream - 24 Professional Angler- MENU!.mp3" id="8_os1x2"]
+[ext_resource type="AudioStream" uid="uid://4q7h1gajfhjg" path="res://Assets/Audio/Music/River Master - The Angler's Dream - 11 Exploring Upstream - Pond Music 1!.mp3" id="9_ex3j2"]
+[ext_resource type="AudioStream" uid="uid://c3kmv1laoxmfe" path="res://Assets/Audio/SFX/Pond/Cannot Cast.wav" id="9_xqrme"]
+[ext_resource type="AudioStream" uid="uid://bwxo8wrm2722o" path="res://Assets/Audio/SFX/Pond/Nibble - Retro.ogg" id="11_xcoht"]
+[ext_resource type="AudioStream" uid="uid://ytqougexa818" path="res://Assets/Audio/SFX/Pond/Fish Bite.mp3" id="12_ihc6m"]
+[ext_resource type="AudioStream" uid="uid://vodulf8xxwh2" path="res://Assets/Audio/SFX/Pond/Caught a Fish!.mp3" id="14_l7ub6"]
+[ext_resource type="AudioStream" uid="uid://bnp8o4j03sme6" path="res://Assets/Audio/SFX/Pond/New Fish!.mp3" id="15_wknow"]
+[ext_resource type="AudioStream" uid="uid://bf4aue8mcj0qe" path="res://Assets/Audio/Ambience/Pond Ambience.ogg" id="19_f7thf"]
+[ext_resource type="AudioStream" uid="uid://dxdw5k0tqntiw" path="res://Assets/Audio/Ambience/Frog Croak.wav" id="20_x78ut"]
 
-[node name="AudioManager" type="Node"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_sjlri"]
+random_pitch = 1.2368467
+random_volume_offset_db = 1.55
+streams_count = 1
+stream_0/stream = ExtResource("5_v72tj")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_0smbx"]
+random_pitch = 1.0747491
+random_volume_offset_db = 1.55
+streams_count = 1
+stream_0/stream = ExtResource("6_mctoy")
+
+[node name="AudioManager" type="Node" unique_id=1741804743]
 process_mode = 3
 script = ExtResource("1_audio")
+menuHoverSound = ExtResource("2_xb6i0")
+menuClickSound = ExtResource("3_rw622")
+gameStartSound = ExtResource("4_3yq88")
+pauseOpenSound = ExtResource("5_8ltcg")
+pauseCloseSound = ExtResource("6_f7thf")
+pointsTickSound = ExtResource("7_x78ut")
+castSound = ExtResource("4_hhrx1")
+cannotCastSound = ExtResource("9_xqrme")
+bobberSplashSound = SubResource("AudioStreamRandomizer_sjlri")
+nibbleSound = ExtResource("11_xcoht")
+biteSound = ExtResource("12_ihc6m")
+catchSound = SubResource("AudioStreamRandomizer_0smbx")
+caughtFishJingleSound = ExtResource("14_l7ub6")
+newFishSound = ExtResource("15_wknow")
+fishEscapeSound = ExtResource("7_uh8h6")
+menuHoverVolumeDb = -3.0
+pointsTickVolumeDb = 1.0
+castVolumeDb = -4.0
+cannotCastVolumeDb = -7.0
+bobberSplashVolumeDb = 5.0
+fishEscapeVolumeDb = -3.0
+menuTrack = ExtResource("8_os1x2")
+goneFishingTrack = ExtResource("9_ex3j2")
+pondAmbienceTrack = ExtResource("19_f7thf")
+pondAmbienceVolumeDb = 4.0
+frogCroakSound = ExtResource("20_x78ut")
+frogCroakVolumeDb = 4.0
