@@ -16,10 +16,17 @@ public partial class GameHud : Control
 	[Export]
 	public Label HighScoreValue { get; set; } = null!;
 
-	private double _elapsedTime = 0.0;
-	private int _currentScore = 0;
+	private const int MinScore = 0;
+	private const int SecondsPerMinute = 60;
+	private const int InitialDisplayedSecond = -1;
+	private const ulong MinPointsTickIntervalMs = 50;
 
-	private int _lastDisplayedSecond = -1;
+	private double _elapsedTime = 0.0;
+	private int _currentScore = MinScore;
+
+	private int _lastDisplayedSecond = InitialDisplayedSecond;
+	private bool _hasPlayedPointsTick;
+	private ulong _lastPointsTickMs;
 
 	public override void _Ready()
 	{
@@ -40,8 +47,15 @@ public partial class GameHud : Control
 
 	public void SetScore(int score)
 	{
-		_currentScore = Mathf.Max(0, score);
+		int nextScore = Mathf.Max(MinScore, score);
+		bool scoreIncreased = nextScore > _currentScore;
+		_currentScore = nextScore;
 		UpdateScoreDisplay();
+
+		if (scoreIncreased)
+		{
+			TryPlayPointsTick();
+		}
 	}
 
 	public void AddScore(int points)
@@ -70,8 +84,8 @@ public partial class GameHud : Control
 
 	_lastDisplayedSecond = totalSeconds;
 
-	int minutes = totalSeconds / 60;
-	int seconds = totalSeconds % 60;
+		int minutes = totalSeconds / SecondsPerMinute;
+		int seconds = totalSeconds % SecondsPerMinute;
 
 	TimeValue.Text = $"{minutes:00}:{seconds:00}";
 }
@@ -95,10 +109,23 @@ public partial class GameHud : Control
 		return scores.Count > 0 ? scores[0].Score : 0;
 	}
 
+	private void TryPlayPointsTick()
+	{
+		ulong nowMs = Time.GetTicksMsec();
+		if (_hasPlayedPointsTick && nowMs - _lastPointsTickMs < MinPointsTickIntervalMs)
+		{
+			return;
+		}
+		_hasPlayedPointsTick = true;
+		_lastPointsTickMs = nowMs;
+		AudioManager.Instance?.PlaySFX(AudioManager.PointsTick);
+	}
+
 	public void ResetHud()
 	{
 		_elapsedTime = 0.0;
-		_currentScore = 0;
+		_currentScore = MinScore;
+		_lastDisplayedSecond = InitialDisplayedSecond;
 
 		UpdateTimerDisplay();
 		UpdateScoreDisplay();

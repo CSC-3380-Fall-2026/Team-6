@@ -200,12 +200,13 @@ public partial class BiteController : Node2D
 		}
 
 		// Pulling while the fish is only nibbling spooks it, and the line comes back in so the player has to cast again
+		bool fishEngagedBobber = stage == Stage.Nibbling || stage == Stage.Hooked;
 		if (stage == Stage.Nibbling && state == FishingRod.RodState.Reeling)
 		{
 			ShowTooEarly();
 		}
 
-		LetFishGo();
+		LetFishGo(fishEngagedBobber);
 		ResetBobber();
 
 		if (alert != null)
@@ -339,6 +340,7 @@ public partial class BiteController : Node2D
 	// A hard nibble: the bobber sinks partway and fades a little, holds there, then floats back up
 	private void PullBobberUnder()
 	{
+		AudioManager.Instance?.PlaySFX(AudioManager.Nibble);
 		Sprite2D bobber = fishingRod.Bobber;
 		bobberMotion?.Kill();
 		bobberMotion = CreateTween().SetParallel();
@@ -362,6 +364,7 @@ public partial class BiteController : Node2D
 
 	private void TwitchBobber()
 	{
+		AudioManager.Instance?.PlaySFX(AudioManager.Nibble);
 		Sprite2D bobber = fishingRod.Bobber;
 		bobberMotion?.Kill();
 		bobberMotion = CreateTween();
@@ -406,6 +409,7 @@ public partial class BiteController : Node2D
 			escapeTimer = CreateTween();
 			escapeTimer.TweenInterval(ReactionWindowFor(fish));
 			escapeTimer.TweenCallback(Callable.From(FishGotAway));
+			AudioManager.Instance?.PlaySFX(AudioManager.Bite);
 		}));
 
 	}
@@ -439,18 +443,21 @@ public partial class BiteController : Node2D
 			alert.Dismiss();
 			alert = null;
 		}
-		LetFishGo();
+		LetFishGo(true);
 		ResetBobber();
 		fishingRod.FishEscaped();
 	}
 
 	// Hands the fish back to its own swimming, darting away from the bobber
-	private void LetFishGo()
+	private void LetFishGo(bool playEscapeSfx)
 	{
 		StopFishMotion();
 		if (IsInstanceValid(fish)) {
 			fish.IsBiting = false;
 			fish.SetTarget(FleeSpot());
+			if (playEscapeSfx) {
+				AudioManager.Instance?.PlaySFX(AudioManager.FishEscape);
+			}
 		}
 		fish = null;
 	}
