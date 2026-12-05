@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://cjtfslk0wwuay"]
+[gd_scene format=3 uid="uid://ckwomjisw3b5a"]
 
 [ext_resource type="Script" uid="uid://7nf0ieed2qqo" path="res://Scripts/AudioManager.cs" id="1_audio"]
 [ext_resource type="AudioStream" uid="uid://dan8s8dgjy35c" path="res://Assets/Audio/SFX/UI/Hover.mp3" id="2_xb6i0"]
