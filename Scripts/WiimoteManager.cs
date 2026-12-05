@@ -83,9 +83,7 @@ public partial class WiimoteManager : Node2D
 
 	// Windows Bluetooth HID does not close the handle or throw IOException when a
 	// remote powers off.
-
 	//This is the value we use to check for silence from the wiimote.
-	
 	// (continuous 0x33 reports normally arrive every ~10ms).
 	private const int PacketTimeoutMs = 1500;
 	// Prevents duplicate re-initialization calls when multiple 0x30 boot packets
@@ -96,7 +94,7 @@ public partial class WiimoteManager : Node2D
 	// the command before receiving the next one; 50ms keeps setup reliable.
 	private const int InitStepDelayMs = 50;
 
-	// Standard Wii Level 3 IR sensitivity tuning values (documented by WiiBrew).
+	// Standard Wii Level 3 IR sensitivity tuning values (documented by WiiBrew go check it out if you're curious).
 	// These tell the PixArt sensor how bright/large an infrared LED from the
 	// sensor bar needs to be before it counts as a tracked dot, filtering out noise.
 	private static readonly byte[] IrSensitivityBlock1 = { 0x02, 0x00, 0x00, 0x71, 0x01, 0x00, 0xAA, 0x00, 0x64 };
@@ -108,15 +106,17 @@ public partial class WiimoteManager : Node2D
 	// =========================================================================
 	// IR & Core Button Parsing Constants
 	// =========================================================================
-	// In Mode 0x33 (Extended IR), the camera can track up to 4 bright IR blobs
-	// (3 bytes each, starting at byte 6). Right now we track the first two blobs,
-	// which correspond to the left and right LED clusters in the Wii Sensor Bar.
-	private const int IrDot1XByteIndex = 6;
-	private const int IrDot1YByteIndex = 7;
-	private const int IrDot1SharedBitsByteIndex = 8;
-	private const int IrDot2XByteIndex = 9;
-	private const int IrDot2YByteIndex = 10;
-	private const int IrDot2SharedBitsByteIndex = 11;
+	// In Mode 0x33 (Extended IR), the camera tracks up to 4 bright IR blobs
+	// (3 bytes each, starting at byte 6). Tracking all we want all four to be tracked, otherwise the spare 2 blobs will lock onto something random like a lamp.
+	// (3 bytes each, starting at byte 6). Tracking all 4 lets us keep locking onto
+	// the two sensor bar LEDs even when stray lamps/reflections appear, and fall
+	// back cleanly when one LED leaves the edge of the camera view.
+	private const int MaxIrBlobs = 4;
+	private const int IrStartByteIndex = 6;
+	private const int IrBlobByteStride = 3;
+	private const int BlobXOffset = 0;
+	private const int BlobYOffset = 1;
+	private const int BlobSharedOffset = 2;
 
 	private const byte IrEmptyByte = 0xFF;
 	private const byte IrXAxisBitmask = 0x30;
@@ -124,6 +124,13 @@ public partial class WiimoteManager : Node2D
 	private const int IrXAxisShift = 4;
 	private const int IrYAxisShift = 2;
 	private const float MidpointDivisor = 2.0f;
+
+	// Valid sensor-bar dot separation bounds in 1024x768 camera coordinates, plus
+	// tie-breaking weight favoring wider horizontal spacing on initial pair lock.
+	private const float MinBlobPairDistance = 20.0f;
+	private const float MaxBlobPairDistance = 950.0f;
+	private const float HorizontalSeparationWeight = 0.15f;
+	private const long TrackingLossResetMs = 400;
 
 	// The PixArt camera outputs 10-bit coordinates: X from 0..1023, Y from 0..767.
 	private const float IrCameraMaxWidth = 1023.0f;
@@ -189,6 +196,17 @@ public partial class WiimoteManager : Node2D
 	private bool _wasMinusPressed;
 
 	private Vector2 _cursorPosition = Vector2.Zero;
+	private Vector2 _rawIrMidpoint = Vector2.Zero;
+	private bool _hasIrTracking;
+	private int _visibleDotCount;
+
+	// Pre-allocated blob buffer avoids GC pressure on the 100 Hz reader thread.
+	private readonly Vector2[] _validBlobs = new Vector2[MaxIrBlobs];
+	private bool _hasPreviousPair;
+	private Vector2 _lastDotA;
+	private Vector2 _lastDotB;
+	private Vector2 _lastHalfVector;
+	private long _lastValidTrackingMs;
 
 	[Export] public Vector2 Sensitivity = new Vector2(2.4f, 1.8f);
 	// Screen pixels subtracted from the mapped cursor position; updated by CalibrationScreen.
@@ -220,6 +238,40 @@ public partial class WiimoteManager : Node2D
 			lock (_cursorLock)
 			{
 				return _cursorPosition;
+			}
+		}
+	}
+
+	public bool HasIrTracking
+	{
+		get
+		{
+			lock (_cursorLock)
+			{
+				return _hasIrTracking;
+			}
+		}
+	}
+
+	public int VisibleDotCount
+	{
+		get
+		{
+			lock (_cursorLock)
+			{
+				return _visibleDotCount;
+			}
+		}
+	}
+
+	// X-flipped camera midpoint (0..1023, 0..767) before calibration/screen scaling.
+	public Vector2 RawIrMidpoint
+	{
+		get
+		{
+			lock (_cursorLock)
+			{
+				return _rawIrMidpoint;
 			}
 		}
 	}
@@ -329,6 +381,19 @@ public partial class WiimoteManager : Node2D
 			}
 
 			_connectedDevice = null;
+		}
+
+		ResetTrackingState();
+	}
+
+	private void ResetTrackingState()
+	{
+		lock (_cursorLock)
+		{
+			_hasIrTracking = false;
+			_visibleDotCount = 0;
+			_hasPreviousPair = false;
+			_lastValidTrackingMs = 0;
 		}
 	}
 
@@ -533,6 +598,7 @@ public partial class WiimoteManager : Node2D
 					if (_isReceivingPackets)
 					{
 						_isReceivingPackets = false;
+						ResetTrackingState();
 
 						if (_wasAPressed || _isAPressed)
 						{
@@ -578,9 +644,9 @@ public partial class WiimoteManager : Node2D
 				_isReceivingPackets = true;
 				ParseCoreButtons(buffer);
 
-				if (bytesRead > IrDot2SharedBitsByteIndex)
+				if (bytesRead >= IrStartByteIndex + IrBlobByteStride)
 				{
-					ParseIrPointer(buffer);
+					ParseIrPointer(buffer, bytesRead);
 				}
 			}
 		}
@@ -671,39 +737,94 @@ public partial class WiimoteManager : Node2D
 		_wasMinusPressed = _isMinusPressed;
 	}
 
-	private void ParseIrPointer(byte[] buffer)
+	private void ParseIrPointer(byte[] buffer, int bytesRead)
 	{
-		bool dot1Valid = IsIrBlobValid(
-			buffer[IrDot1XByteIndex],
-			buffer[IrDot1YByteIndex],
-			buffer[IrDot1SharedBitsByteIndex]);
-		bool dot2Valid = IsIrBlobValid(
-			buffer[IrDot2XByteIndex],
-			buffer[IrDot2YByteIndex],
-			buffer[IrDot2SharedBitsByteIndex]);
-
-		// We need both sensor bar LEDs in view to compute a midpoint.
-		if (!dot1Valid || !dot2Valid)
-		{
-			return;
-		}
+		int availableSlots = Mathf.Min(MaxIrBlobs, (bytesRead - IrStartByteIndex) / IrBlobByteStride);
+		int count = 0;
 
 		// Nintendo packs 10-bit X and Y coordinates into 8-bit bytes by storing the
 		// lower 8 bits in their own bytes and squeezing the top 2 bits of BOTH X and Y
 		// into a single shared byte:
 		//   Shared byte bits 4-5 (0x30) = top 2 bits of X (shift left 4 -> bits 8-9)
 		//   Shared byte bits 6-7 (0xC0) = top 2 bits of Y (shift left 2 -> bits 8-9)
-		int dot1X = buffer[IrDot1XByteIndex] | ((buffer[IrDot1SharedBitsByteIndex] & IrXAxisBitmask) << IrXAxisShift);
-		int dot1Y = buffer[IrDot1YByteIndex] | ((buffer[IrDot1SharedBitsByteIndex] & IrYAxisBitmask) << IrYAxisShift);
-		int dot2X = buffer[IrDot2XByteIndex] | ((buffer[IrDot2SharedBitsByteIndex] & IrXAxisBitmask) << IrXAxisShift);
-		int dot2Y = buffer[IrDot2YByteIndex] | ((buffer[IrDot2SharedBitsByteIndex] & IrYAxisBitmask) << IrYAxisShift);
+		for (int i = 0; i < availableSlots; i++)
+		{
+			int offset = IrStartByteIndex + (i * IrBlobByteStride);
+			byte xLow = buffer[offset + BlobXOffset];
+			byte yLow = buffer[offset + BlobYOffset];
+			byte shared = buffer[offset + BlobSharedOffset];
 
-		// Average the two sensor bar LEDs to find where the remote is pointing.
-		float xMidpoint = (dot1X + dot2X) / MidpointDivisor;
-		float yMidpoint = (dot1Y + dot2Y) / MidpointDivisor;
+			if (!IsIrBlobValid(xLow, yLow, shared))
+			{
+				continue;
+			}
+
+			int blobX = xLow | ((shared & IrXAxisBitmask) << IrXAxisShift);
+			int blobY = yLow | ((shared & IrYAxisBitmask) << IrYAxisShift);
+			_validBlobs[count] = new Vector2(blobX, blobY);
+			count++;
+		}
+
+		long nowMs = System.Environment.TickCount64;
+		Vector2 rawMidpoint = Vector2.Zero;
+		int trackedDots = 0;
+		bool hasTracking = false;
+
+		lock (_cursorLock)
+		{
+			if (count >= 2)
+			{
+				if (TrySelectBlobPair(count, out Vector2 dotA, out Vector2 dotB))
+				{
+					_lastDotA = dotA;
+					_lastDotB = dotB;
+					_lastHalfVector = (dotB - dotA) / MidpointDivisor;
+					_hasPreviousPair = true;
+					_lastValidTrackingMs = nowMs;
+
+					rawMidpoint = (dotA + dotB) / MidpointDivisor;
+					trackedDots = count;
+					hasTracking = true;
+				}
+			}
+			else if (count == 1 && _hasPreviousPair)
+			{
+				// At the edges of the camera view one sensor-bar LED drops out first.
+				// Match the remaining blob to whichever tracked dot it was closer to and
+				// reconstruct the virtual midpoint using the last known half-bar vector.
+				Vector2 blob = _validBlobs[0];
+				if (blob.DistanceSquaredTo(_lastDotA) <= blob.DistanceSquaredTo(_lastDotB))
+				{
+					rawMidpoint = blob + _lastHalfVector;
+					_lastDotA = blob;
+					_lastDotB = blob + (_lastHalfVector * MidpointDivisor);
+				}
+				else
+				{
+					rawMidpoint = blob - _lastHalfVector;
+					_lastDotB = blob;
+					_lastDotA = blob - (_lastHalfVector * MidpointDivisor);
+				}
+
+				_lastValidTrackingMs = nowMs;
+				trackedDots = 1;
+				hasTracking = true;
+			}
+
+			if (!hasTracking)
+			{
+				_hasIrTracking = false;
+				_visibleDotCount = 0;
+				if (_hasPreviousPair && (nowMs - _lastValidTrackingMs) > TrackingLossResetMs)
+				{
+					_hasPreviousPair = false;
+				}
+				return;
+			}
+		}
 
 		// Invert the optical pinhole effect so moving the remote right increases X.
-		Vector2 invertedMidpoint = new Vector2(IrCameraMaxWidth - xMidpoint, yMidpoint);
+		Vector2 invertedMidpoint = new Vector2(IrCameraMaxWidth - rawMidpoint.X, rawMidpoint.Y);
 
 		Vector2 sensitivity = Sensitivity;
 		Vector2 centerOffset = CenterOffset;
@@ -719,8 +840,82 @@ public partial class WiimoteManager : Node2D
 		Vector2 mappedPosition = new Vector2(normalizedX * ScreenWidth, normalizedY * ScreenHeight) - centerOffset;
 		lock (_cursorLock)
 		{
+			_rawIrMidpoint = invertedMidpoint;
 			_cursorPosition = mappedPosition;
+			_hasIrTracking = true;
+			_visibleDotCount = trackedDots;
 		}
+	}
+
+	private bool TrySelectBlobPair(int count, out Vector2 bestA, out Vector2 bestB)
+	{
+		bestA = Vector2.Zero;
+		bestB = Vector2.Zero;
+		float bestScore = float.MaxValue;
+		bool found = false;
+
+		for (int i = 0; i < count; i++)
+		{
+			for (int j = i + 1; j < count; j++)
+			{
+				Vector2 first = _validBlobs[i];
+				Vector2 second = _validBlobs[j];
+				float distance = first.DistanceTo(second);
+
+				if (distance < MinBlobPairDistance || distance > MaxBlobPairDistance)
+				{
+					continue;
+				}
+
+				if (_hasPreviousPair)
+				{
+					// Continuity tracking: pick the pair & ordering closest to the prior
+					// frame so stray reflections cannot swap or hijack the cursor.
+					float directCost = first.DistanceTo(_lastDotA) + second.DistanceTo(_lastDotB);
+					if (directCost < bestScore)
+					{
+						bestScore = directCost;
+						bestA = first;
+						bestB = second;
+						found = true;
+					}
+
+					float swappedCost = second.DistanceTo(_lastDotA) + first.DistanceTo(_lastDotB);
+					if (swappedCost < bestScore)
+					{
+						bestScore = swappedCost;
+						bestA = second;
+						bestB = first;
+						found = true;
+					}
+				}
+				else
+				{
+					// Initial lock: favor level horizontal pairs with clean separation.
+					float dx = Mathf.Abs(first.X - second.X);
+					float dy = Mathf.Abs(first.Y - second.Y);
+					float score = dy - (dx * HorizontalSeparationWeight);
+
+					if (score < bestScore)
+					{
+						bestScore = score;
+						if (first.X <= second.X)
+						{
+							bestA = first;
+							bestB = second;
+						}
+						else
+						{
+							bestA = second;
+							bestB = first;
+						}
+						found = true;
+					}
+				}
+			}
+		}
+
+		return found;
 	}
 
 	// Empty Extended IR slots fill all 3 bytes with 0xFF. Checking only the X low byte
@@ -736,14 +931,33 @@ public partial class WiimoteManager : Node2D
 
 	public override void _Process(double delta)
 	{
-		// Fall back to the regular mouse whenever no Wii Remote is connected PLEASE.
-		if (!IsWiimoteActive)
+		bool wiimoteActive = IsWiimoteActive;
+		bool hasTracking = wiimoteActive && HasIrTracking;
+
+		// Only drive PointerPosition from the Wiimote while live IR tracking is locked;
+		// when the remote loses sight of the sensor bar (e.g. set on a desk), leave
+		// InputManager.PointerPosition untouched so mouse and keyboard stay responsive.
+		if (!wiimoteActive)
 		{
 			CurrentAimPosition = GetGlobalMousePosition();
+			if (InputManager.Instance != null)
+			{
+				InputManager.Instance.PointerPosition = CurrentAimPosition;
+			}
+		}
+		else if (hasTracking)
+		{
+			CurrentAimPosition = CursorPosition;
+			if (InputManager.Instance != null)
+			{
+				InputManager.Instance.PointerPosition = CurrentAimPosition;
+			}
 		}
 		else
 		{
-			CurrentAimPosition = CursorPosition;
+			CurrentAimPosition = InputManager.Instance != null
+				? InputManager.Instance.PointerPosition
+				: GetGlobalMousePosition();
 		}
 
 		if (Input.IsActionJustPressed(WiiAAction))
@@ -762,11 +976,6 @@ public partial class WiimoteManager : Node2D
 		{
 			OnWiimotePlusClicked?.Invoke();
 			GD.Print("Wiimote '+ button' clicked.");
-		}
-
-		if (InputManager.Instance != null)
-		{
-			InputManager.Instance.PointerPosition = CurrentAimPosition;
 		}
 	}
 
