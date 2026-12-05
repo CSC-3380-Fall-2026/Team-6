@@ -29,6 +29,7 @@ public partial class CursorNode : Node2D
 	private OneEuroAxis _filterX;
 	private OneEuroAxis _filterY;
 	private bool _wasTracking;
+	private WiimoteManager.ControlMode _lastControlMode = WiimoteManager.ControlMode.Wiimote;
 
 	public Vector2 ScreenPosition
 	{
@@ -102,10 +103,25 @@ public partial class CursorNode : Node2D
 		}
 
 		_wiimote ??= GetTree().Root.GetNodeOrNull<WiimoteManager>("WiimoteManager");
-		bool hasLiveTracking = _wiimote != null && _wiimote.IsWiimoteActive && _wiimote.HasIrTracking;
+		if (_wiimote != null && _wiimote.CurrentControlMode != _lastControlMode)
+		{
+			_lastControlMode = _wiimote.CurrentControlMode;
+			if (_lastControlMode == WiimoteManager.ControlMode.Wiimote)
+			{
+				// Reset One-Euro state immediately on mode return so re-entry snaps cleanly.
+				ResetOneEuroFilter();
+				_wasTracking = false;
+			}
+		}
 
-		// Only filter and warp the OS mouse while the Wiimote has live IR lock;
-		// otherwise mouse and keyboard control the crosshair without fighting WarpMouse.
+		bool hasLiveTracking = _wiimote != null
+			&& _wiimote.IsWiimoteActive
+			&& _wiimote.HasIrTracking
+			&& _wiimote.CurrentControlMode == WiimoteManager.ControlMode.Wiimote;
+
+		// Only filter and warp the OS mouse while in Wiimote mode with live IR lock;
+		// in KeyboardMouse mode or when tracking is lost, let mouse and keyboard drive
+		// the crosshair with zero warping or snapping.
 		if (InputManager.Instance != null && hasLiveTracking)
 		{
 			Vector2 viewportSize = GetViewportRect().Size;
@@ -125,6 +141,10 @@ public partial class CursorNode : Node2D
 			}
 
 			GetViewport().WarpMouse(_screenPosition);
+		}
+		else if (_wasTracking)
+		{
+			ResetOneEuroFilter();
 		}
 
 		_wasTracking = hasLiveTracking;
