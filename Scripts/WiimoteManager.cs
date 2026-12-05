@@ -1,191 +1,227 @@
 using Godot;
-using System;
-using System.Threading.Tasks;
 using HidSharp;
+using System;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
 using Vector2 = Godot.Vector2;
 
 public partial class WiimoteManager : Node2D
 {
-	
-	//this is the nintendo Bluetooth ID. 
-	// The computer in use will search for a device giving off this ID.
-	private const int NintendoVendorId = 0x057e;
-	
-	//0x0306 is the Wiimote product id.
-	//0x0330 is the wiimote+ product id.
+	// =========================================================================
+	// HID Device & Protocol Constants
+	// =========================================================================
+	// Even though the Wii Remote connects over Bluetooth, Windows treats it like
+	// a standard HID (Human Interface Device) — the same category as a USB mouse
+	// or keyboard. HidSharp lets us talk to it by reading and writing raw byte
+	// arrays ("reports") over that Bluetooth HID pipe.
+
+	// Every hardware maker gets a unique Vendor ID. Nintendo's is 0x057E.
+	// Our code scans Windows for any connected HID device broadcasting this ID.
+	private const int NintendoVendorId = 0x057E;
+
+	// Product IDs tell us which specific Nintendo device we found:
+	// 0x0306 is the original Wii Remote (RVL-CNT-01).
+	// 0x0330 is the newer Wii Remote Plus with MotionPlus built in (RVL-CNT-01-TR).
 	private const int WiimoteProductIdStandard = 0x0306;
 	private const int WiimoteProductIdPlus = 0x0330;
 
+	// Every message ("report") sent to or from the Wii Remote fits in a 22-byte packet.
+	// Byte 0 is always the Report ID (which tells us what kind of message it is),
+	// and Bytes 1 & 2 always hold the core button states on incoming packets.
+	private const int InputBufferSize = 22;
+	private const int OutputReportSize = 22;
+	private const int ReportIdIndex = 0;
+	private const int ButtonByte1Index = 1;
+	private const int ButtonByte2Index = 2;
+	private const int MinCoreButtonReportSize = 3;
+	private const int RegisterDataStartIndex = 6;
 
+	// Report 0x11 controls the 4 blue player LEDs on the bottom of the remote.
+	// Without sending this, all 4 LEDs just keep blinking after Bluetooth pairing!
+	// The upper 4 bits map to LEDs 1-4 (0x10 = Player 1 LED on, 0x00 = all off).
+	private const byte LedReport = 0x11;
+	private const byte LedPlayer1Mask = 0x10;
+	private const byte LedAllOffMask = 0x00;
 
-	//Nintendo has four operating states that we can pull from. They are as follows:
-	//0x30 = Core buttons Only
-	//0x31 = Core Buttons + accelerometer
-	//0x33 = Core buttons + accelerometer + Basic Infrared reading.
-	//0x37 = More precise 0x33 mode. 'full-power'.
-
-	//Additionally, there are bytes to be sent that have functionality.
-	//0x12 tells the controller to switch modes.
-	//0x04, which we will use, tells the controller to always scan for input.
-	//0x00 is an alternative to that, which would wait till the player pushes a button.
+	// Report 0x12 tells the Wii Remote what kind of data to send us.
+	// Common modes:
+	//   0x30 = Core buttons only
+	//   0x31 = Core buttons + accelerometer
+	//   0x33 = Core buttons + accelerometer + 12-byte Extended IR camera data
+	//   0x37 = Full-power mode (buttons + accel + IR + expansion port)
+	// Setting the continuous flag (0x04) makes it stream updates ~100 times/sec
+	// instead of only sending a packet when a button changes.
 	private const byte ChangeOperatingMode = 0x12;
-	private const byte ContinousReporting = 0x04;
-	private const byte IRWiimoteMode = 0x33;
+	private const byte ContinuousReporting = 0x04;
+	private const byte IrWiimoteMode = 0x33;
 
-	//these bytes are used for writing to register.
-	private const byte WriteMemoryReport = 0x16;
-	private const byte MemoryAddressPart1 = 0xb0;
-	private const byte MemoryAddressPart2 = 0x00;
-	private const byte MemoryAddressPart3 = 0x30;
-	private const byte PayloadDataSize = 0x01;
-	private const byte CameraEnableValue = 0x08;
-	private const byte ControlRegisterFlag = 0x04;
+	// Reports 0x13 and 0x1A turn power to the front IR camera's pixel clock and
+	// sensor logic on (0x04) or off (0x00). If these aren't on, the camera is blind.
 	private const byte IrEnableRegister1 = 0x13;
 	private const byte IrEnableRegister2 = 0x1A;
 	private const byte IrEnableFlag = 0x04;
-	private const byte IrRegisterBlock1 = 0x30;
-	private const byte IrRegisterModeBlock = 0x33;
+	private const byte IrDisableFlag = 0x00;
+
+	// Report 0x16 writes directly into the Wii Remote's internal memory/registers.
+	// The IR camera chip (a PixArt sensor) lives at memory address 0x04B000xx.
+	// Sending 0x04 in the address-space byte targets those control registers,
+	// followed by the address bytes 0xB0, 0x00, and the specific register offset.
+	private const byte WriteMemoryReport = 0x16;
+	private const byte ControlRegisterFlag = 0x04;
+	private const byte MemoryAddressPart1 = 0xB0;
+	private const byte MemoryAddressPart2 = 0x00;
+
+	private const byte IrRegisterSensitivity1 = 0x00; // 0x04B00000: sensitivity block 1
+	private const byte IrRegisterSensitivity2 = 0x1A; // 0x04B0001A: sensitivity block 2
+	private const byte IrRegisterControl = 0x30;      // 0x04B00030: config lock/enable
+	private const byte IrRegisterModeBlock = 0x33;    // 0x04B00033: IR data format (1=Basic, 3=Extended, 5=Full)
+
+	private const byte IrConfigBeginValue = 0x01;
+	private const byte IrCameraEnableValue = 0x08;
 	private const byte IrExtendedModeValue = 0x03;
-	private const int WiimoteInitDelayMs = 50;
+
+	// Windows Bluetooth HID does not close the handle or throw IOException when a
+	// remote powers off.
+
+	//This is the value we use to check for silence from the wiimote.
+	
+	// (continuous 0x33 reports normally arrive every ~10ms).
+	private const int PacketTimeoutMs = 1500;
+	// Prevents duplicate re-initialization calls when multiple 0x30 boot packets
+	// arrive together as the remote wakes up.
+	private const long ReinitCooldownMs = 1500;
+
+	// The IR camera chip needs a short pause after each Bluetooth write to process
+	// the command before receiving the next one; 50ms keeps setup reliable.
+	private const int InitStepDelayMs = 50;
+
+	// Standard Wii Level 3 IR sensitivity tuning values (documented by WiiBrew).
+	// These tell the PixArt sensor how bright/large an infrared LED from the
+	// sensor bar needs to be before it counts as a tracked dot, filtering out noise.
+	private static readonly byte[] IrSensitivityBlock1 = { 0x02, 0x00, 0x00, 0x71, 0x01, 0x00, 0xAA, 0x00, 0x64 };
+	private static readonly byte[] IrSensitivityBlock2 = { 0x63, 0x03 };
+	private static readonly byte[] IrConfigBeginData = { IrConfigBeginValue };
+	private static readonly byte[] IrExtendedModeData = { IrExtendedModeValue };
+	private static readonly byte[] IrCameraEnableData = { IrCameraEnableValue };
+
+	// =========================================================================
+	// IR & Core Button Parsing Constants
+	// =========================================================================
+	// In Mode 0x33 (Extended IR), the camera can track up to 4 bright IR blobs
+	// (3 bytes each, starting at byte 6). Right now we track the first two blobs,
+	// which correspond to the left and right LED clusters in the Wii Sensor Bar.
 	private const int IrDot1XByteIndex = 6;
 	private const int IrDot1YByteIndex = 7;
-	private const int IrDotSharedBitsByte1Index = 8;
+	private const int IrDot1SharedBitsByteIndex = 8;
 	private const int IrDot2XByteIndex = 9;
 	private const int IrDot2YByteIndex = 10;
-	private const int IrDotSharedBitsByte2Index = 11;
-	private const byte IrNoDataFlag = 0xFF;
+	private const int IrDot2SharedBitsByteIndex = 11;
+
+	private const byte IrEmptyByte = 0xFF;
 	private const byte IrXAxisBitmask = 0x30;
 	private const byte IrYAxisBitmask = 0xC0;
 	private const int IrXAxisShift = 4;
 	private const int IrYAxisShift = 2;
 	private const float MidpointDivisor = 2.0f;
-	//Bitwise masking will be used here to manage network and bluetooth bandwidth.
-	//example
-	//00001010  (Incoming buffer[2] data: A is pressed, B is not, something else is)
-	//& 00001000  (Our ButtonAMask: 0x08)
-	//----------
-  	//00001000  (Result is not zero. The A button is pressed)
 
-	//These are the signals that the wii mote sends off upon button clicks.
+	// The PixArt camera outputs 10-bit coordinates: X from 0..1023, Y from 0..767.
+	private const float IrCameraMaxWidth = 1023.0f;
+	private const float IrCameraMaxHeight = 767.0f;
+
+	// Our game viewport is designed for 1920x1080 (scaled by Godot's canvas_items mode).
+	private const float ScreenWidth = 1920.0f;
+	private const float ScreenHeight = 1080.0f;
+
+	// Bitwise masking saves Bluetooth bandwidth by packing 8 buttons into 1 byte.
+	// Example:
+	//   00001010  (Incoming buffer[2]: A is pressed, B is not, something else is)
+	// & 00001000  (ButtonAMask: 0x08)
+	// ----------
+	//   00001000  (Non-zero result -> A button is currently pressed!)
 	private const byte ButtonAMask = 0x08;
 	private const byte ButtonBMask = 0x04;
-	private const byte ButtonPlusMask = 0x10;
+	private const byte ButtonPlusMask = 0x10;  // Checked on buffer[1]
 	private const byte ButtonOneMask = 0x02;
 	private const byte ButtonTwoMask = 0x01;
-	private const byte ButtonMinusMask = 0x10;
-	private const int InputBufferSize = 22;
+	private const byte ButtonMinusMask = 0x10; // Checked on buffer[2]
 
-	//volatile so that the data isn't cached. All these volatile methods are for Godot to play nice with threads.
+	private const string WiiAAction = "wii_a_button";
+	private const string WiiBAction = "wii_b_trigger";
+	private const string WiiPlusAction = "wii_+_button";
+
+	// =========================================================================
+	// State, Thread Synchronization & Public API
+	// =========================================================================
+
+	// Because Bluetooth reading runs on a background thread while Godot's _Process()
+	// runs on the main thread, locks prevent both threads from reading/writing the
+	// HID stream or cursor coordinates at the exact same instant.
+	private readonly object _streamLock = new object();
+	private readonly object _cursorLock = new object();
+
+	private HidDevice _connectedDevice;
+	private HidStream _dataStream;
+
+	// 'volatile' tells C# not to cache these flags in a CPU register so changes
+	// made on the main thread (like shutting down) are seen immediately by the
+	// background Bluetooth thread.
 	private volatile bool _isReading;
+	private volatile bool _isReceivingPackets;
+	private volatile bool _isShuttingDown;
+	private bool _shutdownCompleted;
+	private long _lastInitTimestampMs;
+
 	private volatile bool _isAPressed;
 	private volatile bool _isBPressed;
 	private volatile bool _isPlusPressed;
 	private volatile bool _isOnePressed;
 	private volatile bool _isTwoPressed;
 	private volatile bool _isMinusPressed;
-	//past tense versions of the button pressing to allow for coding that prevents like 1000 things menus from opening on a single click.
+
+	// Previous-frame button states so holding a button down only triggers one
+	// click instead of firing 100 times a second.
 	private bool _wasAPressed;
 	private bool _wasBPressed;
 	private bool _wasPlusPressed;
 	private bool _wasOnePressed;
 	private bool _wasTwoPressed;
 	private bool _wasMinusPressed;
-	//Variables to store buttons so it's easier to call later.
-	private const string WiiAAction = "wii_a_button";
-	private const string WiiBAction = "wii_b_trigger";
-	private const string WiiPlusAction = "wii_+_button";
-	private const string WiiOneAction = "wii_1_button";
-	private const string WiiTwoAction = "wii_2_button";
 
-	//These variables make it clear what hardware to call.
-	private HidDevice _connectedDevice;
-	private HidStream _dataStream;
+	private Vector2 _cursorPosition = Vector2.Zero;
+
+	[Export] public Vector2 Sensitivity = new Vector2(2.4f, 1.8f);
+	// Screen pixels subtracted from the mapped cursor position; updated by CalibrationScreen.
+	[Export] public Vector2 CenterOffset = Vector2.Zero;
 
 	public Vector2 CurrentAimPosition { get; private set; }
-	public bool IsWiimoteActive => _dataStream != null;
 
-	//These variables are the wiimote camera dimensions
-	private const float IrCameraMaxWidth = 1023.0f;
-	private const float IrCameraMaxHeight = 767.0f;
+	// True only while we have an open HID stream AND live packets are flowing.
+	// If the remote powers off on Windows, the stream stays open but packets stop,
+	// so gating on _isReceivingPackets lets Godot fall back to mouse/keyboard.
 
-	//math is handled anticipating a 1080p screen. Will need to make changes if a different resolution is wanted.
-	private const float ScreenWidth = 1920.0f;
-	private const float ScreenHeight = 1080.0f;
-
-	private  Vector2 _cursorPosition = Vector2.Zero;
-
-	//
-	[Export] public Vector2 Sensitivity = new Vector2(2.4f, 1.8f);
-	// Calibration: screen pixels subtracted from the cursor position. Set by the calibration screen.
-	[Export] public Vector2 CenterOffset = Vector2.Zero;
-	
-
-	//use this for other scripts! These are the cursor coordinates!!!
-	public Vector2 CursorPosition => _cursorPosition; 
-
-
-	// Called when the node enters the scene tree for the first time.
-	public override void _Ready()
+	//The idea is that by keeping the stream back open you can just turn the wiimote back on.
+	public bool IsWiimoteActive
 	{
-		OnWiimoteAClicked += HandleWiimoteA;
-		OnWiimoteBClicked += HandleWiimoteB;
-		OnWiimotePlusClicked += HandleWiimotePlus;
-		
-		
-		//Task.run should set the ConnectToWiimote method to be a separate thread.
-		//Without it, Godot would literally just wait until windows was 'done' scanning for bluetooth.
-		Task.Run(() =>
+		get
 		{
-			ConnectToWiimote();
-		});
-	}
-
-	public override void _ExitTree()
-	{
-		if( _dataStream != null)
-		{
-			try
+			lock (_streamLock)
 			{
-				_isReading = false;
-				_dataStream.Dispose();
-			}
-			catch (Exception ex)
-			{
-
-				GD.PushWarning($"Non-critical error disposing Wiimote stream: {ex.Message}");
-			}
-			finally
-			{
-				_dataStream = null;
+				return _dataStream != null && _isReceivingPackets;
 			}
 		}
 	}
 
-	//All terminal messages acknoledging button presses will go here.
-	private void HandleWiimoteA()
+	// Thread-safe getter for the latest IR-mapped screen coordinates.
+	public Vector2 CursorPosition
 	{
-		GD.Print("Wiimote 'A button' clicked!");
-	}
-	private void HandleWiimoteB()
-	{
-		GD.Print("Wiimote 'B button' clicked!");
-	}
-
-	private void HandleWiimotePlus()
-	{
-		GD.Print("Wiimote '+' clicked!");
-	}
-	private void HandleWiimoteMinus()
-	{
-		GD.Print("Wiimote '-' clicked!");
-	}
-	private void HandleWiimote1()
-	{
-		GD.Print("Wiimote '1 button' clicked!");
-	}
-	private void HandleWiimote2()
-	{
-		GD.Print("Wiimote '2 button' clicked!");
+		get
+		{
+			lock (_cursorLock)
+			{
+				return _cursorPosition;
+			}
+		}
 	}
 
 	public event Action OnWiimoteAClicked;
@@ -195,278 +231,581 @@ public partial class WiimoteManager : Node2D
 	public event Action OnWiimote2Clicked;
 	public event Action OnWiimoteMinusClicked;
 
-	//This method is intended to read the data stream from the wiimote and check for button presses and interact with IR data.
-	private void ReadIncomingData()
+	// =========================================================================
+	// Godot Lifecycle & Shutdown
+	// =========================================================================
+
+	public override void _Ready()
 	{
-		byte[] buffer = new byte[InputBufferSize];
-		//These variables are used to store the IR dot positions.
-		//The wiimote calculates the center of the screen based on Dot 1 + Dot 2 / 2. 
-		int dot1X = 0;
-		int dot1Y = 0;
-		int dot2X = 0;
-		int dot2Y = 0;
-		float xMidpoint = 0.0f;
-		float yMidpoint = 0.0f;
-		Vector2 rawMidpoint;
-		float normalizedX = 0.0f;
-		float normalizedY = 0.0f;
-		float centeredX = 0.0f;
-		float centeredY = 0.0f; 
+		OnWiimoteAClicked += HandleWiimoteA;
+		OnWiimoteBClicked += HandleWiimoteB;
+		OnWiimotePlusClicked += HandleWiimotePlus;
 
-		while(_isReading)
+		// Run Bluetooth discovery on a separate background thread so Godot doesn't
+		// freeze the window while Windows scans HID devices.
+		Task.Run(ConnectToWiimote);
+	}
+
+	public override void _Notification(int what)
+	{
+		// Catch the OS window close button (X) early so we can turn off the remote's
+		// LEDs and IR camera before the app process exits.
+		if (what == NotificationWMCloseRequest)
 		{
-			try
-			{
-				//This section checks for button presses.
-				_dataStream.Read(buffer, 0 , buffer.Length);
-				//We look for the A button byte mask to match the buffer recieved.
-				//if the two bytes do not match, the & comparator returns false and A is not pressed.
-				_isAPressed = ((buffer[2] & ButtonAMask) != 0);
-				if(_isAPressed && !(_wasAPressed))
-				{
-					Callable.From(() => SimulateMouseClick(true)).CallDeferred();
-				}
-				else if (!_isAPressed && _wasAPressed)
-				{
-					Callable.From(() => SimulateMouseClick(false)).CallDeferred();
-				}
-				//We look for the B button byte mask to match the buffer recieved.
-				//if the two bytes do not match, the & comparator returns false and B is not pressed.
-				_isBPressed = ((buffer[2] & ButtonBMask) != 0);
-				if(_isBPressed && !(_wasBPressed))
-				{
-					Callable.From(() => OnWiimoteBClicked?.Invoke()).CallDeferred();
-				}
-				_isPlusPressed = ((buffer[1] & ButtonPlusMask) != 0);
-				if(_isPlusPressed && !(_wasPlusPressed))
-				{
-					Callable.From(() => OnWiimotePlusClicked?.Invoke()).CallDeferred();
-				}
-				_isOnePressed = ((buffer[2] & ButtonOneMask) != 0);
-				if(_isOnePressed && !_wasOnePressed)
-				{
-					Callable.From(() => OnWiimote1Clicked?.Invoke()).CallDeferred();
-				}
-				_isTwoPressed = ((buffer[2] & ButtonTwoMask) != 0);
-				if(_isTwoPressed && !_wasTwoPressed)
-				{
-					Callable.From(() => OnWiimote2Clicked?.Invoke()).CallDeferred();
-				}
-				_isMinusPressed = ((buffer[2] & ButtonMinusMask) != 0);
-				if(_isMinusPressed && !_wasMinusPressed)
-				{
-					Callable.From(() => OnWiimoteMinusClicked?.Invoke()).CallDeferred();
-				}
-
-
-				_wasAPressed = _isAPressed;
-				_wasBPressed = _isBPressed;
-				_wasPlusPressed = _isPlusPressed;
-				_wasOnePressed = _isOnePressed;
-				_wasTwoPressed = _isTwoPressed;
-				_wasMinusPressed = _isMinusPressed;
-				
-				//Coordinate handling begins here.
-				//Here we are building a 10 bit integer coorindate with the 8 bit pieces nintendo provides. 
-				//It is a bit confusing at first, ask me(Ford) if confused. Easier than it looks!
-				
-				//In essence. Nintendo provides 10 bits of data for the X and Y coordinates, but the last two bits are stored in a different byte.
-				//This is why we have to bitwise mask the 8 bit data and then shift it over to the left by 4 or 2 bits to make room for the last two bits. (x coorindate uses bits 4 and 5, y coorindate uses bits 6 and 7 of byte[8]).
-				//notice that both the x and the y coordinate both share the same byte for their last two bits. This is why we have to bitwise mask the data to get the correct bits for each coordinate.
-				//That also optimizes space, as we use the same byte for both coordinates.
-
-				if (buffer[IrDot1XByteIndex] != IrNoDataFlag)
-				{
-					//this line of code is clicking both bytes together to make a 10 bit integer for the x coordinate. The first part is the 8 bit data, the second part is the last two bits of data that are stored in a different byte.
-					dot1X = buffer[IrDot1XByteIndex] | ((buffer[IrDotSharedBitsByte1Index] & IrXAxisBitmask) << IrXAxisShift);
-					//this line of code is clicking both bytes together to make a 10 bit integer for the y coordinate. The first part is the 8 bit data, the second part is the last two bits of data that are stored in a different byte.
-					dot1Y = buffer[IrDot1YByteIndex] | ((buffer[IrDotSharedBitsByte1Index] & IrYAxisBitmask) << IrYAxisShift);
-				}
-				//Same thing. This is just the y coordinate following the same logic with the next avaliable bytes.
-				if(buffer[IrDot2XByteIndex] != IrNoDataFlag)
-				{
-					dot2X = buffer[IrDot2XByteIndex] | ((buffer[IrDotSharedBitsByte2Index] & IrXAxisBitmask) << IrXAxisShift); //should add variables here to make what these hex values do more clear. They're just bit masks.
-					dot2Y = buffer[IrDot2YByteIndex] | ((buffer[IrDotSharedBitsByte2Index] & IrYAxisBitmask) << IrYAxisShift);
-				}
-
-				//We now find the midpoint that the wiimote will use to show cursor.
-				if (buffer[IrDot1XByteIndex] != IrNoDataFlag && buffer[IrDot2XByteIndex] != IrNoDataFlag)
-				{
-				xMidpoint = (dot1X + dot2X) / MidpointDivisor;
-				yMidpoint = (dot1Y + dot2Y) / MidpointDivisor;
-				rawMidpoint = new Vector2(xMidpoint, yMidpoint);
-
-				// Invert the optical pinhole effect so moving right increases X. Camera lenses are funky.
-				Vector2 invertedMidpoint = new Vector2(IrCameraMaxWidth - rawMidpoint.X, rawMidpoint.Y);
-
-
-				centeredX = (invertedMidpoint.X - (IrCameraMaxWidth / MidpointDivisor)) * Sensitivity.X;
-				centeredY = (invertedMidpoint.Y - (IrCameraMaxHeight/ MidpointDivisor)) * Sensitivity.Y;
-				
-
-				//convert to percentage 0.0 - 1.0 "What percentage of the screen is taken up"
-				normalizedX = (centeredX + (IrCameraMaxWidth / MidpointDivisor)) / IrCameraMaxWidth;
-				normalizedY = (centeredY + (IrCameraMaxHeight / MidpointDivisor)) / IrCameraMaxHeight;
-
-				//Scale to Screen Pixels of the actual screen resolution.
-				_cursorPosition = new Vector2(normalizedX * ScreenWidth, normalizedY * ScreenHeight) - CenterOffset;
-			}
-
-			}
-			catch (Exception ex)
-			{
-				_isReading = false;
-				GD.PushError($"Data not reading from Wii Remote properly: {ex.Message}");
-			}
+			ShutdownWiimote();
 		}
 	}
 
+	public override void _ExitTree()
+	{
+		OnWiimoteAClicked -= HandleWiimoteA;
+		OnWiimoteBClicked -= HandleWiimoteB;
+		OnWiimotePlusClicked -= HandleWiimotePlus;
 
+		ShutdownWiimote();
+	}
 
+	private void ShutdownWiimote()
+	{
+		HidStream stream;
+		lock (_streamLock)
+		{
+			// Guard so _Notification and _ExitTree don't shut down twice.
+			if (_shutdownCompleted)
+			{
+				return;
+			}
 
+			_shutdownCompleted = true;
+			_isShuttingDown = true;
+			_isReading = false;
+			stream = _dataStream;
+		}
 
+		if (stream != null)
+		{
+			// Best-effort power down of LEDs and IR camera so the remote isn't left
+			// draining batteries with its camera active after the game closes.
+			try
+			{
+				WriteReport(stream, new byte[] { LedReport, LedAllOffMask });
+				WriteReport(stream, new byte[] { IrEnableRegister1, IrDisableFlag });
+				WriteReport(stream, new byte[] { IrEnableRegister2, IrDisableFlag });
+			}
+			catch
+			{
+				// Ignore write failures if the remote already disconnected earlier.
+			}
+		}
 
-	//This method is intended to allow windows blueooth to work with the game.
+		// Disposing the stream also unblocks the background thread's stream.Read().
+		CleanupConnection();
+	}
+
+	private void CleanupConnection()
+	{
+		lock (_streamLock)
+		{
+			_isReading = false;
+			_isReceivingPackets = false;
+
+			if (_dataStream != null)
+			{
+				try
+				{
+					_dataStream.Dispose();
+				}
+				catch (Exception ex)
+				{
+					if (!_isShuttingDown)
+					{
+						GD.PushWarning($"Non-critical error disposing Wiimote stream: {ex.Message}");
+					}
+				}
+				finally
+				{
+					_dataStream = null;
+				}
+			}
+
+			_connectedDevice = null;
+		}
+	}
+
+	// =========================================================================
+	// HID Connection & IR Camera Initialization
+	// =========================================================================
+
 	private void ConnectToWiimote()
 	{
 		try
-		{	
-			//HidSharp library that has been imported will search for the variable we established earlier.
-			//That variable simply has the NintendoVendorID stored.
-			foreach(HidDevice device in DeviceList.Local.GetHidDevices(NintendoVendorId))
+		{
+			// Ask HidSharp for all HID devices matching Nintendo's Vendor ID (0x057E).
+			foreach (HidDevice device in DeviceList.Local.GetHidDevices(NintendoVendorId))
 			{
-				if (device.ProductID == WiimoteProductIdStandard || device.ProductID == WiimoteProductIdPlus)
+				if (_isShuttingDown)
 				{
-					_connectedDevice = device;
-					//this should open data pipe.
-					if(_connectedDevice.TryOpen(out _dataStream))
-					{
-						GD.Print($"Successfully opened native HID stream: {_connectedDevice.DevicePath}");
-						InitializeWiimote();
-						_isReading = true;
-
-						Task.Run(() => ReadIncomingData()); 
-						//task.run once more makes a separate worker thread handle this infinite loop.
-						
-						break; //once this stream is established, STOP.
-					}
+					return;
 				}
+
+				if (device.ProductID != WiimoteProductIdStandard && device.ProductID != WiimoteProductIdPlus)
+				{
+					continue;
+				}
+
+				if (!device.TryOpen(out HidStream openedStream))
+				{
+					continue;
+				}
+
+				openedStream.ReadTimeout = PacketTimeoutMs;
+
+				lock (_streamLock)
+				{
+					if (_isShuttingDown)
+					{
+						openedStream.Dispose();
+						return;
+					}
+
+					_connectedDevice = device;
+					_dataStream = openedStream;
+				}
+
+				GD.Print($"Successfully opened native HID stream: {device.DevicePath}");
+
+				InitializeWiimote();
+
+				if (_isShuttingDown)
+				{
+					CleanupConnection();
+					return;
+				}
+
+				// Start the continuous Bluetooth reading loop on its own worker thread.
+				_isReading = true;
+				Task.Run(ReadIncomingData);
+				return;
 			}
-			if (_dataStream ==null)
+
+			if (!IsWiimoteActive)
 			{
 				GD.Print("No controller found, using mouse.");
 			}
 		}
 		catch (Exception ex)
 		{
-			GD.PushError($"Error initializing native Wiimote HID connection: {ex.Message}");
+			if (!_isShuttingDown)
+			{
+				GD.PushError($"Error initializing native Wiimote HID connection: {ex.Message}");
+			}
+			CleanupConnection();
 		}
-		
 	}
 
 	private void InitializeWiimote()
-{
-	try
 	{
-		// 1. Tell Wiimote to send Button + IR data
-		byte[] modes = { ChangeOperatingMode, ContinousReporting, IRWiimoteMode };
-		_dataStream.Write(modes, 0, modes.Length);
+		HidStream stream;
+		lock (_streamLock)
+		{
+			stream = _dataStream;
+		}
 
-		// 2. Power on the IR camera logic
-		byte[] enableIr1 = { IrEnableRegister1, IrEnableFlag };
-		byte[] enableIr2 = { IrEnableRegister2, IrEnableFlag };
-		_dataStream.Write(enableIr1, 0, enableIr1.Length);
-		_dataStream.Write(enableIr2, 0, enableIr2.Length);
-		System.Threading.Thread.Sleep(WiimoteInitDelayMs);
+		if (stream == null || _isShuttingDown)
+		{
+			return;
+		}
 
-		// 3. Start Camera Setup (Write 0x08 to register 0x04B00030)
-		byte[] startSetup = { WriteMemoryReport, ControlRegisterFlag, MemoryAddressPart1, MemoryAddressPart2, IrRegisterBlock1, PayloadDataSize, CameraEnableValue };
-		_dataStream.Write(startSetup, 0, startSetup.Length);
-		System.Threading.Thread.Sleep(WiimoteInitDelayMs);
+		Interlocked.Exchange(ref _lastInitTimestampMs, System.Environment.TickCount64);
 
-		// 4. Set Camera to "Extended Mode" (Write 0x03 to register 0x04B00033)
-		// This forces the camera to package the 10-bit data exactly how bit-shifting code written in ReadIncomingData() expects it.
-		byte[] setMode = { WriteMemoryReport, ControlRegisterFlag, MemoryAddressPart1, MemoryAddressPart2, IrRegisterModeBlock, PayloadDataSize, IrExtendedModeValue };
-		_dataStream.Write(setMode, 0, setMode.Length);
-		System.Threading.Thread.Sleep(WiimoteInitDelayMs);
+		try
+		{
+			// 1. Tell the Wiimote to continuously stream Buttons + Accel + IR data (0x33).
+			WriteReportAndDelay(stream, new byte[] { ChangeOperatingMode, ContinuousReporting, IrWiimoteMode });
 
-		// 5. Finish Camera Setup (Write 0x08 to register 0x04B00030 again)
-		byte[] finishSetup = { WriteMemoryReport, ControlRegisterFlag, MemoryAddressPart1, MemoryAddressPart2, IrRegisterBlock1, PayloadDataSize, CameraEnableValue };
-		_dataStream.Write(finishSetup, 0, finishSetup.Length);
+			// 2-3. Power on the IR camera's pixel clock and sensor logic.
+			WriteReportAndDelay(stream, new byte[] { IrEnableRegister1, IrEnableFlag });
+			WriteReportAndDelay(stream, new byte[] { IrEnableRegister2, IrEnableFlag });
+
+			// 4. Unlock camera registers for configuration (write 0x01 to 0x04B00030).
+			WriteRegisterAndDelay(stream, IrRegisterControl, IrConfigBeginData);
+
+			// 5-6. Load Wii Level 3 sensitivity presets so the camera reliably sees
+			//      the sensor bar LEDs without picking up dim background noise.
+			WriteRegisterAndDelay(stream, IrRegisterSensitivity1, IrSensitivityBlock1);
+			WriteRegisterAndDelay(stream, IrRegisterSensitivity2, IrSensitivityBlock2);
+
+			// 7. Set the camera to Extended Mode (0x03 -> 0x04B00033) so it packs
+			//    10-bit X/Y coordinates in the exact layout ParseIrPointer() expects.
+			WriteRegisterAndDelay(stream, IrRegisterModeBlock, IrExtendedModeData);
+
+			// 8. Lock/enable the camera with the new settings (0x08 -> 0x04B00030).
+			WriteRegisterAndDelay(stream, IrRegisterControl, IrCameraEnableData);
+
+			// 9. Turn on Player 1's LED solidly (0x11, 0x10) so the 4 pairing LEDs
+			//    stop blinking and the player knows the controller is connected.
+			WriteReportAndDelay(stream, new byte[] { LedReport, LedPlayer1Mask });
+		}
+		catch (Exception ex)
+		{
+			if (!_isShuttingDown)
+			{
+				GD.PushError($"Error initializing Wiimote reporting mode: {ex.Message}");
+			}
+		}
 	}
-	catch (Exception ex)
+
+	private void WriteReportAndDelay(HidStream stream, byte[] report)
 	{
-		GD.PushError($"Error initializing Wiimote reporting mode: {ex.Message}");
+		if (_isShuttingDown)
+		{
+			return;
+		}
+
+		WriteReport(stream, report);
+		Thread.Sleep(InitStepDelayMs);
 	}
-}
-	// Called every frame. 'delta' is the elapsed time since the previous frame.
-	//This is a Godot thing^.
+
+	private void WriteRegisterAndDelay(HidStream stream, byte registerOffset, byte[] data)
+	{
+		if (_isShuttingDown)
+		{
+			return;
+		}
+
+		// Build a full 22-byte 0x16 memory-write packet:
+		// [0]=0x16, [1]=0x04 (control registers), [2..4]=0xB0,0x00,offset, [5]=length, [6..21]=data.
+		byte[] report = new byte[OutputReportSize];
+		report[0] = WriteMemoryReport;
+		report[1] = ControlRegisterFlag;
+		report[2] = MemoryAddressPart1;
+		report[3] = MemoryAddressPart2;
+		report[4] = registerOffset;
+		report[5] = (byte)data.Length;
+		Array.Copy(data, 0, report, RegisterDataStartIndex, data.Length);
+
+		WriteReport(stream, report);
+		Thread.Sleep(InitStepDelayMs);
+	}
+
+	private static void WriteReport(HidStream stream, byte[] report)
+	{
+		// On Windows, HidSharp sends this over the HID Interrupt OUT pipe (WriteFile)
+		// and automatically pads short reports up to the device's 22-byte output size.
+		stream.Write(report, 0, report.Length);
+	}
+
+	// =========================================================================
+	// Background Packet Reader & Parsing
+	// =========================================================================
+
+	private void ReadIncomingData()
+	{
+		HidStream stream;
+		lock (_streamLock)
+		{
+			stream = _dataStream;
+		}
+
+		if (stream == null)
+		{
+			return;
+		}
+
+		byte[] buffer = new byte[InputBufferSize];
+
+		try
+		{
+			while (_isReading && !_isShuttingDown)
+			{
+				int bytesRead;
+				try
+				{
+					// Blocks until the Wii Remote sends its next Bluetooth HID packet,
+					// or throws TimeoutException after PacketTimeoutMs of silence.
+					bytesRead = stream.Read(buffer, 0, buffer.Length);
+				}
+				catch (TimeoutException)
+				{
+					// On Windows Bluetooth HID, holding Power turns the remote off without
+					// closing the handle or throwing IOException. Mark it inactive so the
+					// mouse unlocks, while keeping this loop alive to catch wake-up packets.
+					if (_isReceivingPackets)
+					{
+						_isReceivingPackets = false;
+
+						if (_wasAPressed || _isAPressed)
+						{
+							_isAPressed = false;
+							_wasAPressed = false;
+							Callable.From(() => SimulateMouseClick(false)).CallDeferred();
+						}
+
+						GD.Print("Wiimote timed out / powered off; falling back to mouse and keyboard.");
+					}
+
+					continue;
+				}
+
+				if (bytesRead < MinCoreButtonReportSize)
+				{
+					continue;
+				}
+
+				// When a powered-off Wii Remote turns back on, it reconnects to this open
+				// stream in default Mode 0x30 (buttons only, IR off, LEDs blinking). Detect
+				// non-0x33 reports and re-run setup so IR pointing and Player 1 LED resume.
+
+				//The user should be able to simply turn the wiimote back on... hopefully.
+				if (buffer[ReportIdIndex] != IrWiimoteMode)
+				{
+					if (System.Environment.TickCount64 - Interlocked.Read(ref _lastInitTimestampMs) >= ReinitCooldownMs)
+					{
+						GD.Print("Wiimote reconnected in default mode; re-initializing IR and Player 1 LED...");
+						InitializeWiimote();
+					}
+
+					// Ignore button clicks on the wake-up packet itself so turning the remote
+					// on doesn't accidentally click whatever is under the cursor.
+					if (_isReceivingPackets)
+					{
+						ParseCoreButtons(buffer);
+					}
+
+					continue;
+				}
+
+				_isReceivingPackets = true;
+				ParseCoreButtons(buffer);
+
+				if (bytesRead > IrDot2SharedBitsByteIndex)
+				{
+					ParseIrPointer(buffer);
+				}
+			}
+		}
+		catch (ObjectDisposedException)
+		{
+			// Expected when ShutdownWiimote disposes the stream to unblock Read().
+		}
+		catch (IOException ex)
+		{
+			// Happens if the remote turns off, goes out of range, or loses batteries.
+			if (!_isShuttingDown)
+			{
+				GD.PushWarning($"Wiimote disconnected: {ex.Message}");
+			}
+		}
+		catch (Exception ex)
+		{
+			if (!_isShuttingDown)
+			{
+				GD.PushError($"Data not reading from Wii Remote properly: {ex.Message}");
+			}
+		}
+		finally
+		{
+			// If the player was holding A when the remote disconnected, send a synthetic
+			// mouse-up to Godot so left-click doesn't get stuck pressed down.
+			if (_wasAPressed || _isAPressed)
+			{
+				_isAPressed = false;
+				_wasAPressed = false;
+				Callable.From(() => SimulateMouseClick(false)).CallDeferred();
+			}
+
+			// Clear _dataStream so IsWiimoteActive flips to false and mouse control resumes.
+			CleanupConnection();
+		}
+	}
+
+	private void ParseCoreButtons(byte[] buffer)
+	{
+		// Godot's UI and scene tree aren't thread-safe, so CallDeferred queues our
+		// button callbacks to run safely on Godot's main thread on the next frame.
+		_isAPressed = (buffer[ButtonByte2Index] & ButtonAMask) != 0;
+		if (_isAPressed && !_wasAPressed)
+		{
+			Callable.From(() => SimulateMouseClick(true)).CallDeferred();
+		}
+		else if (!_isAPressed && _wasAPressed)
+		{
+			Callable.From(() => SimulateMouseClick(false)).CallDeferred();
+		}
+
+		_isBPressed = (buffer[ButtonByte2Index] & ButtonBMask) != 0;
+		if (_isBPressed && !_wasBPressed)
+		{
+			Callable.From(() => OnWiimoteBClicked?.Invoke()).CallDeferred();
+		}
+
+		_isPlusPressed = (buffer[ButtonByte1Index] & ButtonPlusMask) != 0;
+		if (_isPlusPressed && !_wasPlusPressed)
+		{
+			Callable.From(() => OnWiimotePlusClicked?.Invoke()).CallDeferred();
+		}
+
+		_isOnePressed = (buffer[ButtonByte2Index] & ButtonOneMask) != 0;
+		if (_isOnePressed && !_wasOnePressed)
+		{
+			Callable.From(() => OnWiimote1Clicked?.Invoke()).CallDeferred();
+		}
+
+		_isTwoPressed = (buffer[ButtonByte2Index] & ButtonTwoMask) != 0;
+		if (_isTwoPressed && !_wasTwoPressed)
+		{
+			Callable.From(() => OnWiimote2Clicked?.Invoke()).CallDeferred();
+		}
+
+		_isMinusPressed = (buffer[ButtonByte2Index] & ButtonMinusMask) != 0;
+		if (_isMinusPressed && !_wasMinusPressed)
+		{
+			Callable.From(() => OnWiimoteMinusClicked?.Invoke()).CallDeferred();
+		}
+
+		_wasAPressed = _isAPressed;
+		_wasBPressed = _isBPressed;
+		_wasPlusPressed = _isPlusPressed;
+		_wasOnePressed = _isOnePressed;
+		_wasTwoPressed = _isTwoPressed;
+		_wasMinusPressed = _isMinusPressed;
+	}
+
+	private void ParseIrPointer(byte[] buffer)
+	{
+		bool dot1Valid = IsIrBlobValid(
+			buffer[IrDot1XByteIndex],
+			buffer[IrDot1YByteIndex],
+			buffer[IrDot1SharedBitsByteIndex]);
+		bool dot2Valid = IsIrBlobValid(
+			buffer[IrDot2XByteIndex],
+			buffer[IrDot2YByteIndex],
+			buffer[IrDot2SharedBitsByteIndex]);
+
+		// We need both sensor bar LEDs in view to compute a midpoint.
+		if (!dot1Valid || !dot2Valid)
+		{
+			return;
+		}
+
+		// Nintendo packs 10-bit X and Y coordinates into 8-bit bytes by storing the
+		// lower 8 bits in their own bytes and squeezing the top 2 bits of BOTH X and Y
+		// into a single shared byte:
+		//   Shared byte bits 4-5 (0x30) = top 2 bits of X (shift left 4 -> bits 8-9)
+		//   Shared byte bits 6-7 (0xC0) = top 2 bits of Y (shift left 2 -> bits 8-9)
+		int dot1X = buffer[IrDot1XByteIndex] | ((buffer[IrDot1SharedBitsByteIndex] & IrXAxisBitmask) << IrXAxisShift);
+		int dot1Y = buffer[IrDot1YByteIndex] | ((buffer[IrDot1SharedBitsByteIndex] & IrYAxisBitmask) << IrYAxisShift);
+		int dot2X = buffer[IrDot2XByteIndex] | ((buffer[IrDot2SharedBitsByteIndex] & IrXAxisBitmask) << IrXAxisShift);
+		int dot2Y = buffer[IrDot2YByteIndex] | ((buffer[IrDot2SharedBitsByteIndex] & IrYAxisBitmask) << IrYAxisShift);
+
+		// Average the two sensor bar LEDs to find where the remote is pointing.
+		float xMidpoint = (dot1X + dot2X) / MidpointDivisor;
+		float yMidpoint = (dot1Y + dot2Y) / MidpointDivisor;
+
+		// Invert the optical pinhole effect so moving the remote right increases X.
+		Vector2 invertedMidpoint = new Vector2(IrCameraMaxWidth - xMidpoint, yMidpoint);
+
+		Vector2 sensitivity = Sensitivity;
+		Vector2 centerOffset = CenterOffset;
+
+		// Scale around the center of the camera view, convert to 0.0..1.0 percentage,
+		// and map onto our 1920x1080 screen coordinates minus calibration offset.
+		float centeredX = (invertedMidpoint.X - (IrCameraMaxWidth / MidpointDivisor)) * sensitivity.X;
+		float centeredY = (invertedMidpoint.Y - (IrCameraMaxHeight / MidpointDivisor)) * sensitivity.Y;
+
+		float normalizedX = (centeredX + (IrCameraMaxWidth / MidpointDivisor)) / IrCameraMaxWidth;
+		float normalizedY = (centeredY + (IrCameraMaxHeight / MidpointDivisor)) / IrCameraMaxHeight;
+
+		Vector2 mappedPosition = new Vector2(normalizedX * ScreenWidth, normalizedY * ScreenHeight) - centerOffset;
+		lock (_cursorLock)
+		{
+			_cursorPosition = mappedPosition;
+		}
+	}
+
+	// Empty Extended IR slots fill all 3 bytes with 0xFF. Checking only the X low byte
+	// would falsely drop real dots whenever X lands on 255, 511, 767, or 1023 (0x*FF). This was a problem before...
+	private static bool IsIrBlobValid(byte xLow, byte yLow, byte sizeAndHigh)
+	{
+		return !(xLow == IrEmptyByte && yLow == IrEmptyByte && sizeAndHigh == IrEmptyByte);
+	}
+
+	// =========================================================================
+	// Godot Main-Thread Input Sync
+	// =========================================================================
+
 	public override void _Process(double delta)
 	{
-
-		//This will check if the bluetooth for wii remote is working.
-		//If the wii remote is not working, fall back to mouse controls.
-		if(_dataStream ==null)
+		// Fall back to the regular mouse whenever no Wii Remote is connected PLEASE.
+		if (!IsWiimoteActive)
 		{
 			CurrentAimPosition = GetGlobalMousePosition();
-
 		}
 		else
 		{
-			CurrentAimPosition = _cursorPosition;
+			CurrentAimPosition = CursorPosition;
 		}
 
-		if(Input.IsActionJustPressed(WiiAAction))
+		if (Input.IsActionJustPressed(WiiAAction))
 		{
 			OnWiimoteAClicked?.Invoke();
-
 			GD.Print("Wiimote 'A button' clicked at: " + CurrentAimPosition);
 		}
 
-		if(Input.IsActionJustPressed(WiiBAction))
+		if (Input.IsActionJustPressed(WiiBAction))
 		{
 			OnWiimoteBClicked?.Invoke();
-
 			GD.Print("Wiimote 'B button' clicked at: " + CurrentAimPosition);
 		}
 
-		if(Input.IsActionJustPressed(WiiPlusAction))
+		if (Input.IsActionJustPressed(WiiPlusAction))
 		{
 			OnWiimotePlusClicked?.Invoke();
-
 			GD.Print("Wiimote '+ button' clicked.");
 		}
-		
 
-		// Ensure the global InputManager singleton exists in the scene before writing to it
 		if (InputManager.Instance != null)
-			{
-				// Pass the Wiimote's calculated screen coordinates to the central input manager
-				InputManager.Instance.PointerPosition = CurrentAimPosition;
-			}
+		{
+			InputManager.Instance.PointerPosition = CurrentAimPosition;
+		}
 	}
 
 	private void SimulateMouseClick(bool isDown)
 	{
-		InputEventMouseButton clickEvent = new InputEventMouseButton();
-		clickEvent.ButtonIndex = MouseButton.Left;
-		clickEvent.Pressed = isDown;
-		
-		if (isDown)
+		if (!IsInsideTree())
 		{
-			clickEvent.ButtonMask = MouseButtonMask.Left;
+			return;
 		}
-		else
+
+		// Convert Wiimote A presses into standard Godot left mouse button events so
+		// existing buttons, menus, and gameplay actions work seamlessly.
+		InputEventMouseButton clickEvent = new InputEventMouseButton
 		{
-			clickEvent.ButtonMask = 0;
-		}
-		
-		// Instead of the raw math, grab the exact coordinate the Viewport is currently using.
-		// Input events are in window pixels, so convert it for when the window isn't exactly 1920x1080.
+			ButtonIndex = MouseButton.Left,
+			Pressed = isDown,
+			ButtonMask = isDown ? MouseButtonMask.Left : 0,
+		};
+
+		// Input events expect window pixels, so convert from viewport coordinates.
 		Vector2 exactMousePos = GetViewport().GetScreenTransform() * GetViewport().GetMousePosition();
 		clickEvent.Position = exactMousePos;
 		clickEvent.GlobalPosition = exactMousePos;
-		
+
 		Input.ParseInputEvent(clickEvent);
+	}
+
+	private void HandleWiimoteA()
+	{
+		GD.Print("Wiimote 'A button' clicked!");
+	}
+
+	private void HandleWiimoteB()
+	{
+		GD.Print("Wiimote 'B button' clicked!");
+	}
+
+	private void HandleWiimotePlus()
+	{
+		GD.Print("Wiimote '+' clicked!");
 	}
 }
