@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" uid="uid://ddwbb4vhjuh8w" path="res://Scripts/GoneFishing.cs" id="1_g3asb"]
 [ext_resource type="Texture2D" uid="uid://bv34fkiydo1sc" path="res://Assets/Pond/grass.png" id="2_0pi3y"]
-[ext_resource type="Script" uid="uid://dl832hes558bg" path="res://Scripts/CursorNode.cs" id="2_nxjxa"]
 [ext_resource type="Script" uid="uid://cjn1hiw7ildcx" path="res://Scripts/FishingRod.cs" id="3_nxjxa"]
 [ext_resource type="Texture2D" uid="uid://jdxc523lage2" path="res://Assets/Pond/water.png" id="3_o6uj6"]
 [ext_resource type="Script" uid="uid://do5ketj8qnl2o" path="res://Scripts/Components/BackToMainMenu.cs" id="4_back"]
@@ -211,15 +210,10 @@ scale = Vector2(3, 3)
 position = Vector2(289.00012, 339)
 scale = Vector2(3, 3)
 
-[node name="CursorNode" type="Node2D" parent="." unique_id=868867043]
-script = ExtResource("2_nxjxa")
-HideSystemCursor = false
-
-[node name="RodPivot" type="Node2D" parent="." unique_id=642977651 node_paths=PackedStringArray("_waterShape", "_cursorNode", "_hud")]
+[node name="RodPivot" type="Node2D" parent="." unique_id=642977651 node_paths=PackedStringArray("_waterShape", "_hud")]
 position = Vector2(960, 1076)
 script = ExtResource("3_nxjxa")
 _waterShape = NodePath("../WaterArea/WaterShape")
-_cursorNode = NodePath("../CursorNode")
 _hud = NodePath("../HUDLayer/GameHud")
 _bobberScale = 7.0
 _lineWidth = 4.0
