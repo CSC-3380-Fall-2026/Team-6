@@ -42,6 +42,7 @@ public partial class WiimoteManager : Node2D
 	// The upper 4 bits map to LEDs 1-4 (0x10 = Player 1 LED on, 0x00 = all off).
 	private const byte LedReport = 0x11;
 	private const byte LedPlayer1Mask = 0x10;
+	private const byte LedLowPowerMask = 0x80; // LED 4 solid while sleeping in KB/M mode
 	private const byte LedAllOffMask = 0x00;
 
 	// Report 0x12 tells the Wii Remote what kind of data to send us.
@@ -53,7 +54,9 @@ public partial class WiimoteManager : Node2D
 	// Setting the continuous flag (0x04) makes it stream updates ~100 times/sec
 	// instead of only sending a packet when a button changes.
 	private const byte ChangeOperatingMode = 0x12;
+	private const byte NonContinuousReporting = 0x00;
 	private const byte ContinuousReporting = 0x04;
+	private const byte LowPowerWiimoteMode = 0x30;
 	private const byte IrWiimoteMode = 0x33;
 
 	// Reports 0x13 and 0x1A turn power to the front IR camera's pixel clock and
@@ -152,10 +155,18 @@ public partial class WiimoteManager : Node2D
 	private const byte ButtonOneMask = 0x02;
 	private const byte ButtonTwoMask = 0x01;
 	private const byte ButtonMinusMask = 0x10; // Checked on buffer[2]
+	private const byte ButtonHomeMask = 0x80;  // Checked on buffer[2]
+	private const Key ToggleModeFallbackKey = Key.F8;
 
 	private const string WiiAAction = "wii_a_button";
 	private const string WiiBAction = "wii_b_trigger";
 	private const string WiiPlusAction = "wii_+_button";
+
+	public enum ControlMode
+	{
+		Wiimote,
+		KeyboardMouse
+	}
 
 	// =========================================================================
 	// State, Thread Synchronization & Public API
@@ -166,6 +177,8 @@ public partial class WiimoteManager : Node2D
 	// HID stream or cursor coordinates at the exact same instant.
 	private readonly object _streamLock = new object();
 	private readonly object _cursorLock = new object();
+	private readonly object _hidWriteLock = new object();
+	private readonly object _modeLock = new object();
 
 	private HidDevice _connectedDevice;
 	private HidStream _dataStream;
@@ -173,6 +186,7 @@ public partial class WiimoteManager : Node2D
 	// 'volatile' tells C# not to cache these flags in a CPU register so changes
 	// made on the main thread (like shutting down) are seen immediately by the
 	// background Bluetooth thread.
+	private volatile ControlMode _controlMode = ControlMode.Wiimote;
 	private volatile bool _isReading;
 	private volatile bool _isReceivingPackets;
 	private volatile bool _isShuttingDown;
@@ -185,6 +199,7 @@ public partial class WiimoteManager : Node2D
 	private volatile bool _isOnePressed;
 	private volatile bool _isTwoPressed;
 	private volatile bool _isMinusPressed;
+	private volatile bool _isHomePressed;
 
 	// Previous-frame button states so holding a button down only triggers one
 	// click instead of firing 100 times a second.
@@ -194,6 +209,7 @@ public partial class WiimoteManager : Node2D
 	private bool _wasOnePressed;
 	private bool _wasTwoPressed;
 	private bool _wasMinusPressed;
+	private bool _wasHomePressed;
 
 	private Vector2 _cursorPosition = Vector2.Zero;
 	private Vector2 _rawIrMidpoint = Vector2.Zero;
@@ -211,6 +227,12 @@ public partial class WiimoteManager : Node2D
 	[Export] public Vector2 Sensitivity = new Vector2(2.4f, 1.8f);
 	// Screen pixels subtracted from the mapped cursor position; updated by CalibrationScreen.
 	[Export] public Vector2 CenterOffset = Vector2.Zero;
+
+	public ControlMode CurrentControlMode
+	{
+		get => _controlMode;
+		private set => _controlMode = value;
+	}
 
 	public Vector2 CurrentAimPosition { get; private set; }
 
@@ -282,6 +304,7 @@ public partial class WiimoteManager : Node2D
 	public event Action OnWiimote1Clicked;
 	public event Action OnWiimote2Clicked;
 	public event Action OnWiimoteMinusClicked;
+	public event Action<ControlMode> OnControlModeChanged;
 
 	// =========================================================================
 	// Godot Lifecycle & Shutdown
@@ -397,6 +420,123 @@ public partial class WiimoteManager : Node2D
 		}
 	}
 
+	public void ToggleControlMode()
+	{
+		ControlMode nextMode;
+		lock (_modeLock)
+		{
+			nextMode = _controlMode == ControlMode.Wiimote
+				? ControlMode.KeyboardMouse
+				: ControlMode.Wiimote;
+		}
+
+		SetControlMode(nextMode);
+	}
+
+	public void SetControlMode(ControlMode mode)
+	{
+		lock (_modeLock)
+		{
+			if (_controlMode == mode)
+			{
+				return;
+			}
+
+			CurrentControlMode = mode;
+		}
+
+		Callable.From(() => OnControlModeChanged?.Invoke(mode)).CallDeferred();
+
+		if (mode == ControlMode.KeyboardMouse)
+		{
+			EnterLowPowerMode();
+		}
+		else
+		{
+			ExitLowPowerMode();
+		}
+	}
+
+	private void EnterLowPowerMode()
+	{
+		ResetTrackingState();
+
+		if (_wasAPressed || _isAPressed)
+		{
+			_isAPressed = false;
+			_wasAPressed = false;
+			Callable.From(() => SimulateMouseClick(false)).CallDeferred();
+		}
+
+		Task.Run(WriteLowPowerStateReports);
+		GD.Print("Switched to Keyboard & Mouse mode (Wiimote in low-power 0x30 state).");
+	}
+
+	private void ExitLowPowerMode()
+	{
+		// Stamp cooldown before queuing background init so any trailing 0x30 packet
+		// arriving in the read loop does not trigger a duplicate auto-reinit.
+		Interlocked.Exchange(ref _lastInitTimestampMs, System.Environment.TickCount64);
+
+		bool hasStream;
+		lock (_streamLock)
+		{
+			hasStream = _dataStream != null;
+		}
+
+		if (hasStream)
+		{
+			Task.Run(() =>
+			{
+				if (!_isShuttingDown && CurrentControlMode == ControlMode.Wiimote)
+				{
+					InitializeWiimote();
+				}
+			});
+		}
+
+		GD.Print("Switched back to Wiimote mode.");
+	}
+
+	private void WriteLowPowerStateReports()
+	{
+		lock (_hidWriteLock)
+		{
+			if (_isShuttingDown || CurrentControlMode != ControlMode.KeyboardMouse)
+			{
+				return;
+			}
+
+			HidStream stream;
+			lock (_streamLock)
+			{
+				stream = _dataStream;
+			}
+
+			if (stream == null)
+			{
+				return;
+			}
+
+			try
+			{
+				// Put the remote into non-continuous 0x30 (core buttons only), turn off the
+				// IR camera pixel clock/sensor, and hold LED 4 solid while in KB/M mode.
+				WriteReportAndDelay(stream, new byte[] { ChangeOperatingMode, NonContinuousReporting, LowPowerWiimoteMode });
+				WriteReportAndDelay(stream, new byte[] { IrEnableRegister1, IrDisableFlag });
+				WriteReportAndDelay(stream, new byte[] { IrEnableRegister2, IrDisableFlag });
+				WriteReportAndDelay(stream, new byte[] { LedReport, LedLowPowerMask });
+			}
+			catch (Exception ex)
+			{
+				if (!_isShuttingDown)
+				{
+					GD.PushWarning($"Error switching Wiimote to low-power mode: {ex.Message}");
+				}
+			}
+		}
+	}
+
 	// =========================================================================
 	// HID Connection & IR Camera Initialization
 	// =========================================================================
@@ -470,52 +610,55 @@ public partial class WiimoteManager : Node2D
 
 	private void InitializeWiimote()
 	{
-		HidStream stream;
-		lock (_streamLock)
+		lock (_hidWriteLock)
 		{
-			stream = _dataStream;
-		}
-
-		if (stream == null || _isShuttingDown)
-		{
-			return;
-		}
-
-		Interlocked.Exchange(ref _lastInitTimestampMs, System.Environment.TickCount64);
-
-		try
-		{
-			// 1. Tell the Wiimote to continuously stream Buttons + Accel + IR data (0x33).
-			WriteReportAndDelay(stream, new byte[] { ChangeOperatingMode, ContinuousReporting, IrWiimoteMode });
-
-			// 2-3. Power on the IR camera's pixel clock and sensor logic.
-			WriteReportAndDelay(stream, new byte[] { IrEnableRegister1, IrEnableFlag });
-			WriteReportAndDelay(stream, new byte[] { IrEnableRegister2, IrEnableFlag });
-
-			// 4. Unlock camera registers for configuration (write 0x01 to 0x04B00030).
-			WriteRegisterAndDelay(stream, IrRegisterControl, IrConfigBeginData);
-
-			// 5-6. Load Wii Level 3 sensitivity presets so the camera reliably sees
-			//      the sensor bar LEDs without picking up dim background noise.
-			WriteRegisterAndDelay(stream, IrRegisterSensitivity1, IrSensitivityBlock1);
-			WriteRegisterAndDelay(stream, IrRegisterSensitivity2, IrSensitivityBlock2);
-
-			// 7. Set the camera to Extended Mode (0x03 -> 0x04B00033) so it packs
-			//    10-bit X/Y coordinates in the exact layout ParseIrPointer() expects.
-			WriteRegisterAndDelay(stream, IrRegisterModeBlock, IrExtendedModeData);
-
-			// 8. Lock/enable the camera with the new settings (0x08 -> 0x04B00030).
-			WriteRegisterAndDelay(stream, IrRegisterControl, IrCameraEnableData);
-
-			// 9. Turn on Player 1's LED solidly (0x11, 0x10) so the 4 pairing LEDs
-			//    stop blinking and the player knows the controller is connected.
-			WriteReportAndDelay(stream, new byte[] { LedReport, LedPlayer1Mask });
-		}
-		catch (Exception ex)
-		{
-			if (!_isShuttingDown)
+			HidStream stream;
+			lock (_streamLock)
 			{
-				GD.PushError($"Error initializing Wiimote reporting mode: {ex.Message}");
+				stream = _dataStream;
+			}
+
+			if (stream == null || _isShuttingDown || CurrentControlMode != ControlMode.Wiimote)
+			{
+				return;
+			}
+
+			Interlocked.Exchange(ref _lastInitTimestampMs, System.Environment.TickCount64);
+
+			try
+			{
+				// 1. Tell the Wiimote to continuously stream Buttons + Accel + IR data (0x33).
+				WriteReportAndDelay(stream, new byte[] { ChangeOperatingMode, ContinuousReporting, IrWiimoteMode });
+
+				// 2-3. Power on the IR camera's pixel clock and sensor logic.
+				WriteReportAndDelay(stream, new byte[] { IrEnableRegister1, IrEnableFlag });
+				WriteReportAndDelay(stream, new byte[] { IrEnableRegister2, IrEnableFlag });
+
+				// 4. Unlock camera registers for configuration (write 0x01 to 0x04B00030).
+				WriteRegisterAndDelay(stream, IrRegisterControl, IrConfigBeginData);
+
+				// 5-6. Load Wii Level 3 sensitivity presets so the camera reliably sees
+				//      the sensor bar LEDs without picking up dim background noise.
+				WriteRegisterAndDelay(stream, IrRegisterSensitivity1, IrSensitivityBlock1);
+				WriteRegisterAndDelay(stream, IrRegisterSensitivity2, IrSensitivityBlock2);
+
+				// 7. Set the camera to Extended Mode (0x03 -> 0x04B00033) so it packs
+				//    10-bit X/Y coordinates in the exact layout ParseIrPointer() expects.
+				WriteRegisterAndDelay(stream, IrRegisterModeBlock, IrExtendedModeData);
+
+				// 8. Lock/enable the camera with the new settings (0x08 -> 0x04B00030).
+				WriteRegisterAndDelay(stream, IrRegisterControl, IrCameraEnableData);
+
+				// 9. Turn on Player 1's LED solidly (0x11, 0x10) so the 4 pairing LEDs
+				//    stop blinking and the player knows the controller is connected.
+				WriteReportAndDelay(stream, new byte[] { LedReport, LedPlayer1Mask });
+			}
+			catch (Exception ex)
+			{
+				if (!_isShuttingDown)
+				{
+					GD.PushError($"Error initializing Wiimote reporting mode: {ex.Message}");
+				}
 			}
 		}
 	}
@@ -592,6 +735,13 @@ public partial class WiimoteManager : Node2D
 				}
 				catch (TimeoutException)
 				{
+					// Low-power 0x30 mode only transmits when a button is pressed, so read
+					// timeouts are expected in KeyboardMouse mode and must not mark disconnect.
+					if (CurrentControlMode == ControlMode.KeyboardMouse)
+					{
+						continue;
+					}
+
 					// On Windows Bluetooth HID, holding Power turns the remote off without
 					// closing the handle or throwing IOException. Mark it inactive so the
 					// mouse unlocks, while keeping this loop alive to catch wake-up packets.
@@ -615,6 +765,20 @@ public partial class WiimoteManager : Node2D
 
 				if (bytesRead < MinCoreButtonReportSize)
 				{
+					continue;
+				}
+
+				// Check Home rising edge in both modes so pressing Home toggles cleanly
+				// without firing other button events on that packet.
+				if (HandleHomeButtonToggle(buffer))
+				{
+					continue;
+				}
+
+				if (CurrentControlMode == ControlMode.KeyboardMouse)
+				{
+					// Ignore all other buttons, IR data, and 0x30 auto-reinit while
+					// intentionally sleeping in Keyboard & Mouse mode.
 					continue;
 				}
 
@@ -683,6 +847,21 @@ public partial class WiimoteManager : Node2D
 			// Clear _dataStream so IsWiimoteActive flips to false and mouse control resumes.
 			CleanupConnection();
 		}
+	}
+
+	private bool HandleHomeButtonToggle(byte[] buffer)
+	{
+		_isHomePressed = (buffer[ButtonByte2Index] & ButtonHomeMask) != 0;
+		bool homeJustPressed = _isHomePressed && !_wasHomePressed;
+		_wasHomePressed = _isHomePressed;
+
+		if (!homeJustPressed)
+		{
+			return false;
+		}
+
+		ToggleControlMode();
+		return true;
 	}
 
 	private void ParseCoreButtons(byte[] buffer)
@@ -869,8 +1048,8 @@ public partial class WiimoteManager : Node2D
 
 				if (_hasPreviousPair)
 				{
-					// Continuity tracking: pick the pair & ordering closest to the prior
-					// frame so stray reflections cannot swap or hijack the cursor.
+					// This is part of the "using all four IR Camera sensors" logic.
+					// It plugs up 3 and 4 with the closest thing to 1 and 2 to ensure consistent IR tracking.
 					float directCost = first.DistanceTo(_lastDotA) + second.DistanceTo(_lastDotB);
 					if (directCost < bestScore)
 					{
@@ -925,19 +1104,27 @@ public partial class WiimoteManager : Node2D
 		return !(xLow == IrEmptyByte && yLow == IrEmptyByte && sizeAndHigh == IrEmptyByte);
 	}
 
-	// =========================================================================
-	// Godot Main-Thread Input Sync
-	// =========================================================================
+	public override void _UnhandledKeyInput(InputEvent @event)
+	{
+		if (@event is InputEventKey keyEvent && keyEvent.Pressed && !keyEvent.Echo && keyEvent.Keycode == ToggleModeFallbackKey)
+		{
+			ToggleControlMode();
+		}
+	}
 
-	public override void _Process(double delta)
+	//Code down here is intended to help play nice with Godot.
+	public override void _Process(double delta) //This is tracked in Godot frames, it happens constantly.
 	{
 		bool wiimoteActive = IsWiimoteActive;
 		bool hasTracking = wiimoteActive && HasIrTracking;
 
-		// Only drive PointerPosition from the Wiimote while live IR tracking is locked;
-		// when the remote loses sight of the sensor bar (e.g. set on a desk), leave
-		// InputManager.PointerPosition untouched so mouse and keyboard stay responsive.
-		if (!wiimoteActive)
+		// Only drive PointerPosition from the Wiimote while in Wiimote mode with live IR
+		// lock; in KeyboardMouse mode or when tracking is lost, let mouse/keyboard drive it.
+		if (CurrentControlMode == ControlMode.KeyboardMouse)
+		{
+			CurrentAimPosition = GetGlobalMousePosition();
+		}
+		else if (!wiimoteActive)
 		{
 			CurrentAimPosition = GetGlobalMousePosition();
 			if (InputManager.Instance != null)
@@ -979,6 +1166,7 @@ public partial class WiimoteManager : Node2D
 		}
 	}
 
+	//Makes the 'A' button act as a left click in Godot.
 	private void SimulateMouseClick(bool isDown)
 	{
 		if (!IsInsideTree())
@@ -986,8 +1174,10 @@ public partial class WiimoteManager : Node2D
 			return;
 		}
 
-		// Convert Wiimote A presses into standard Godot left mouse button events so
-		// existing buttons, menus, and gameplay actions work seamlessly.
+		if (isDown && CurrentControlMode == ControlMode.KeyboardMouse)
+		{
+			return;
+		}
 		InputEventMouseButton clickEvent = new InputEventMouseButton
 		{
 			ButtonIndex = MouseButton.Left,
@@ -995,7 +1185,7 @@ public partial class WiimoteManager : Node2D
 			ButtonMask = isDown ? MouseButtonMask.Left : 0,
 		};
 
-		// Input events expect window pixels, so convert from viewport coordinates.
+		// Input events expect window pixels, so convert from viewport coordinates given by Godot.
 		Vector2 exactMousePos = GetViewport().GetScreenTransform() * GetViewport().GetMousePosition();
 		clickEvent.Position = exactMousePos;
 		clickEvent.GlobalPosition = exactMousePos;
