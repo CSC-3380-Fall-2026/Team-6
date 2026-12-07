@@ -90,7 +90,7 @@ public partial class PauseMenu : Node
 			if (IsOpen) {
 				GetViewport().SetInputAsHandled();
 				Close();
-			} else if (InGameScene()) {
+			} else if (InGameScene() && !GetTree().Paused) {
 				GetViewport().SetInputAsHandled();
 				Open();
 			}
@@ -109,14 +109,22 @@ public partial class PauseMenu : Node
 
 	public void Open()
 	{
+		if (IsOpen) {
+			return;
+		}
 		menuLayer.Visible = true;
 		GetTree().Paused = true;
+		AudioManager.Instance?.PlaySFX(AudioManager.PauseOpen);
 	}
 
 	public void Close()
 	{
+		if (!IsOpen) {
+			return;
+		}
 		menuLayer.Visible = false;
 		GetTree().Paused = false;
+		AudioManager.Instance?.PlaySFX(AudioManager.PauseClose);
 	}
 
 	private void GoHome()

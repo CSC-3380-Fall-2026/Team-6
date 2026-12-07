@@ -4,9 +4,10 @@
 [ext_resource type="Script" uid="uid://djhqdojdh4ev3" path="res://Scripts/FishLauncher.cs" id="2_launcher"]
 [ext_resource type="PackedScene" path="res://Scenes/NinjaFish.tscn" id="3_fish"]
 [ext_resource type="Texture2D" uid="uid://jdxc523lage2" path="res://Assets/water.png" id="4_water"]
-[ext_resource type="PackedScene" uid="uid://4mydybhdhrux" path="res://Scenes/GameHud.tscn" id="5_hud"]
-[ext_resource type="Script" uid="uid://cuusqm5jsc3l0" path="res://Scripts/NinjaDifficulty.cs" id="6_difficulty"]
-[ext_resource type="Script" uid="uid://braucpqwav8dg" path="res://Scripts/ComboManager.cs" id="5_d26co"]
+[ext_resource type="PackedScene" uid="uid://4mydybhdhrux" path="res://Scenes/GameHud.tscn" id="6_py7x7"]
+[ext_resource type="Script" uid="uid://ccakkq2m715tr" path="res://Scripts/Managers/SliceDetector.cs" id="7_558bx"]
+[ext_resource type="Script" uid="uid://braucpqwav8dg" path="res://Scripts/ComboManager.cs" id="8_combo"]
+[ext_resource type="Script" uid="uid://cuusqm5jsc3l0" path="res://Scripts/NinjaDifficulty.cs" id="9_difficulty"]
 
 [sub_resource type="Gradient" id="Gradient_sky"]
 colors = PackedColorArray(0.25, 0.55, 0.85, 1, 0.78, 0.91, 0.98, 1)
@@ -82,11 +83,21 @@ script = ExtResource("2_launcher")
 fishScene = ExtResource("3_fish")
 fishParent = NodePath("../Fish")
 
-[node name="ComboManager" type="Node" parent="." unique_id=1398858202 node_paths=PackedStringArray("_fishLauncher", "_streakLabel", "_comboLostLabel")]
-script = ExtResource("5_d26co")
+[node name="GameHud" parent="." unique_id=1629236125 instance=ExtResource("6_py7x7")]
+layout_mode = 1
+
+[node name="SliceDetector" type="Node2D" parent="." unique_id=603121102 node_paths=PackedStringArray("fishLauncher", "gameHud", "comboManager")]
+script = ExtResource("7_558bx")
+fishLauncher = NodePath("../FishLauncher")
+gameHud = NodePath("../GameHud")
+comboManager = NodePath("../ComboManager")
+
+[node name="ComboManager" type="Node" parent="." unique_id=1398858202 node_paths=PackedStringArray("_fishLauncher", "_streakLabel", "_comboLostLabel", "_hud")]
+script = ExtResource("8_combo")
 _fishLauncher = NodePath("../FishLauncher")
 _streakLabel = NodePath("../StreakLabel")
 _comboLostLabel = NodePath("../ComboLostLabel")
+_hud = NodePath("../GameHud")
 _comboLostTime = 1.0
 
 [node name="StreakLabel" type="Label" parent="." unique_id=1552554816]
@@ -115,18 +126,14 @@ label_settings = SubResource("LabelSettings_hlhnc")
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="HUDLayer" type="CanvasLayer" parent="."]
-
-[node name="GameHud" parent="HUDLayer" instance=ExtResource("5_hud")]
-mouse_filter = 2
-
-[node name="RampBanner" type="Label" parent="HUDLayer"]
+[node name="RampBanner" type="Label" parent="."]
 visible = false
-anchors_preset = 15
+layout_mode = 1
+anchors_preset = 10
 anchor_right = 1.0
-anchor_bottom = 1.0
+offset_top = 200.0
+offset_bottom = 360.0
 grow_horizontal = 2
-grow_vertical = 2
 theme_override_constants/outline_size = 15
 theme_override_font_sizes/font_size = 100
 text = "Ramp up!"
@@ -134,7 +141,7 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="NinjaDifficulty" type="Node" parent="." node_paths=PackedStringArray("launcher", "hud", "banner")]
-script = ExtResource("6_difficulty")
+script = ExtResource("9_difficulty")
 launcher = NodePath("../FishLauncher")
-hud = NodePath("../HUDLayer/GameHud")
-banner = NodePath("../HUDLayer/RampBanner")
+hud = NodePath("../GameHud")
+banner = NodePath("../RampBanner")

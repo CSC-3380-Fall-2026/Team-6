@@ -49,6 +49,7 @@ public partial class BiteController : Node2D
 	// How quickly the fish turns to face the bobber
 	[Export] private float turnSpeed = 5f;
 	// Distance from a fish's center to its mouth, so its mouth ends up on the bobber. Pond fish are 64 pixels long.
+	// This and nibbleBackoff are for a fish at Scale 1, and grow with bigger fish (see FishSize).
 	[Export] private float mouthReach = 28f;
 	// How far back from the bobber the fish waits between nibbles
 	[Export] private float nibbleBackoff = 14f;
@@ -68,6 +69,14 @@ public partial class BiteController : Node2D
 	// Kept well past a hard nibble so a real bite is always clearly different.
 	[Export] private float dipDepth = 16f;
 	[Export] private float dippedAlpha = 0.15f;
+
+	[ExportGroup("ReactionWindow")]
+	// used when there's no level settings: seconds to reel in after a common fish bites
+	[Export] private float defaultReactionWindow = 1f;
+	// each rarity's share of level's reaction window in order: Common, Uncommon, Rare, Epic, Legendary
+	// 1 = full window, 0.5 = half as long
+	// rarer fish have to be reeled in faster
+	[Export] private float[] rarityWindowMultipliers = { 1f, 0.85f, 0.7f, 0.6f, 0.5f };
 
 	[ExportGroup("Swimming Away")]
 	// How far a scared fish swims from the bobber
@@ -89,6 +98,9 @@ public partial class BiteController : Node2D
 	// A common fish's BiteDelay. Fish with a longer BiteDelay (the rarer ones) are more cautious.
 	private const float CommonBiteDelay = 1f;
 	private const string DefaultTooEarlyAlertPath = "res://Scenes/TooEarlyAlert.tscn";
+	// no reaction window is ever shorter than this
+	private const float ShortestReactionWindow = 0.3f;
+	private const float FullWindow = 1f;
 	// A scared fish tries straight away from the bobber first, then swings this far to either side each try until it finds water
 	private const float FleeAngleStep = Mathf.Pi / 6f;
 	private const int FleeAngleSteps = 6;
@@ -101,6 +113,7 @@ public partial class BiteController : Node2D
 	private Tween schedule;
 	private Tween fishMotion;
 	private Tween bobberMotion;
+	private Tween escapeTimer; // counts down reaction window once fish bites
 	private BiteAlert alert;
 	private bool listening;
 
@@ -187,12 +200,13 @@ public partial class BiteController : Node2D
 		}
 
 		// Pulling while the fish is only nibbling spooks it, and the line comes back in so the player has to cast again
+		bool fishEngagedBobber = stage == Stage.Nibbling || stage == Stage.Hooked;
 		if (stage == Stage.Nibbling && state == FishingRod.RodState.Reeling)
 		{
 			ShowTooEarly();
 		}
 
-		LetFishGo();
+		LetFishGo(fishEngagedBobber);
 		ResetBobber();
 
 		if (alert != null)
@@ -233,7 +247,7 @@ public partial class BiteController : Node2D
 		float facingAngle = DirectionToBobber().Angle();
 		fish.Rotation = Mathf.LerpAngle(fish.Rotation, facingAngle, turnSpeed * delta);
 
-		Vector2 waitSpot = bobberPosition - DirectionToBobber() * (mouthReach + nibbleBackoff);
+		Vector2 waitSpot = bobberPosition - DirectionToBobber() * (mouthReach + nibbleBackoff) * FishSize();
 		float facing = Mathf.Max(0f, Mathf.Cos(Mathf.AngleDifference(fish.Rotation, facingAngle)));
 		fish.GlobalPosition = fish.GlobalPosition.MoveToward(waitSpot, approachSpeed * facing * delta);
 
@@ -249,8 +263,8 @@ public partial class BiteController : Node2D
 		stage = Stage.Nibbling;
 		Vector2 direction = DirectionToBobber();
 		fish.Rotation = direction.Angle();
-		Vector2 waitSpot = bobberPosition - direction * (mouthReach + nibbleBackoff);
-		Vector2 mouthSpot = bobberPosition - direction * mouthReach;
+		Vector2 waitSpot = bobberPosition - direction * (mouthReach + nibbleBackoff) * FishSize();
+		Vector2 mouthSpot = bobberPosition - direction * mouthReach * FishSize();
 
 		int nibbles = random.RandiRange(minNibbles, maxNibbles);
 		if (nibbles == 0) {
@@ -326,6 +340,7 @@ public partial class BiteController : Node2D
 	// A hard nibble: the bobber sinks partway and fades a little, holds there, then floats back up
 	private void PullBobberUnder()
 	{
+		AudioManager.Instance?.PlaySFX(AudioManager.Nibble);
 		Sprite2D bobber = fishingRod.Bobber;
 		bobberMotion?.Kill();
 		bobberMotion = CreateTween().SetParallel();
@@ -349,6 +364,7 @@ public partial class BiteController : Node2D
 
 	private void TwitchBobber()
 	{
+		AudioManager.Instance?.PlaySFX(AudioManager.Nibble);
 		Sprite2D bobber = fishingRod.Bobber;
 		bobberMotion?.Kill();
 		bobberMotion = CreateTween();
@@ -387,17 +403,61 @@ public partial class BiteController : Node2D
 			alert = biteAlertScene.Instantiate<BiteAlert>();
 			AddChild(alert);
 			alert.GlobalPosition = bobberPosition;
+
+			// reavtion window starts when "!" shows, since that's what player reacts to
+			escapeTimer?.Kill();
+			escapeTimer = CreateTween();
+			escapeTimer.TweenInterval(ReactionWindowFor(fish));
+			escapeTimer.TweenCallback(Callable.From(FishGotAway));
+			AudioManager.Instance?.PlaySFX(AudioManager.Bite);
 		}));
 
 	}
 
+	// seconds the player has to reel in after fish bites: current level's reaction window times fish's rarity multiplier
+	private float ReactionWindowFor(Fish hooked)
+	{
+		float levelWindow = fishSpawner.CurrentLevelSettings?.ReactionWindow ?? defaultReactionWindow;
+		float rarity = FullWindow;
+		int index = (int)hooked.Data.Rarity;
+		if (rarityWindowMultipliers != null && index >= 0 && index < rarityWindowMultipliers.Length)
+		{
+			rarity = rarityWindowMultipliers[index];
+		}
+		return Mathf.Max(ShortestReactionWindow, levelWindow * rarity);
+	}
+
+	// player didn't reel in in time: fish let's go of bobber and swims off, line reel back in empty
+	private void FishGotAway()
+	{
+		if (stage != Stage.Hooked)
+		{
+			return;
+		}
+
+		// done with this cast, so rod reeling in below doesn't need anything else from here
+		stage = Stage.Idle;
+
+		if (alert != null)
+		{
+			alert.Dismiss();
+			alert = null;
+		}
+		LetFishGo(true);
+		ResetBobber();
+		fishingRod.FishEscaped();
+	}
+
 	// Hands the fish back to its own swimming, darting away from the bobber
-	private void LetFishGo()
+	private void LetFishGo(bool playEscapeSfx)
 	{
 		StopFishMotion();
 		if (IsInstanceValid(fish)) {
 			fish.IsBiting = false;
 			fish.SetTarget(FleeSpot());
+			if (playEscapeSfx) {
+				AudioManager.Instance?.PlaySFX(AudioManager.FishEscape);
+			}
 		}
 		fish = null;
 	}
@@ -425,6 +485,7 @@ public partial class BiteController : Node2D
 
 	private void StopFishMotion()
 	{
+		escapeTimer?.Kill();
 		schedule?.Kill();
 		fishMotion?.Kill();
 	}
@@ -441,6 +502,12 @@ public partial class BiteController : Node2D
 	private Vector2 BobberOffset(float screenPixels)
 	{
 		return new Vector2(0f, screenPixels / fishingRod.Bobber.Scale.Y);
+	}
+
+	// How many times bigger than normal the biting fish is (FishData.Scale), so its mouth still lands on the bobber
+	private float FishSize()
+	{
+		return fish.Data != null ? fish.Data.Scale : 1f;
 	}
 
 	private Vector2 DirectionToBobber()

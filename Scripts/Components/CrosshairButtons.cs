@@ -68,9 +68,16 @@ public partial class CrosshairButtons : Node
 
 		BaseButton button = ButtonUnderCrosshair();
 		if (button != null) {
-			AudioManager.Instance?.PlaySFX(AudioManager.MenuClick);
+			if (ShouldPlayClickSfx(button)) {
+				AudioManager.Instance?.PlaySFX(AudioManager.MenuClick);
+			}
 			button.EmitSignal(BaseButton.SignalName.Pressed);
 		}
+	}
+
+	private static bool ShouldPlayClickSfx(BaseButton button)
+	{
+		return !(button is HoverButton hoverButton && !hoverButton.PlayClickSfx);
 	}
 
 	// The button the crosshair is over, or null if it isn't over one

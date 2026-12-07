@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://4q7h1gajfhjg"
+path="res://.godot/imported/River Master - The Angler's Dream - 11 Exploring Upstream - Pond Music 1!.mp3-a0fbae9f1d0773c0e1647459b3598897.mp3str"
+
+[deps]
+
+source_file="res://Assets/Audio/Music/River Master - The Angler's Dream - 11 Exploring Upstream - Pond Music 1!.mp3"
+dest_files=["res://.godot/imported/River Master - The Angler's Dream - 11 Exploring Upstream - Pond Music 1!.mp3-a0fbae9f1d0773c0e1647459b3598897.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

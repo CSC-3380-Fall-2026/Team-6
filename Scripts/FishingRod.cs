@@ -11,6 +11,9 @@ public partial class FishingRod : Node2D
 	[Signal] public delegate void CastFailedEventHandler(Vector2 aimPosition);
 	[Signal] public delegate void ReelFinishedEventHandler();
 	[Signal] public delegate void FishBitEventHandler(FishData fish); // carries the biting fish's data for reeling in
+	// fired when caught fish drops out of bottom of screen and its points are added
+	// dropPosition is where it left the screen, so popups can appear there
+	[Signal] public delegate void FishCaughtEventHandler(FishData fish, int points, Vector2 dropPosition);
 
 	[Export] private Polygon2D _waterShape;
 	[Export] private CursorNode _cursorNode;
@@ -221,6 +224,7 @@ public partial class FishingRod : Node2D
 
 	private void LaunchBobber(Vector2 target)
 	{
+		AudioManager.Instance?.PlaySFX(AudioManager.Cast);
 		Vector2 start = GetTipGlobalPosition();
 		float distance = start.DistanceTo(target);
 		float duration = Mathf.Max(0.25f, distance / _flightSpeed);
@@ -239,6 +243,7 @@ public partial class FishingRod : Node2D
 
 	private void Land(Vector2 target)
 	{
+		AudioManager.Instance?.PlaySFX(AudioManager.BobberSplash);
 		_landedPosition = target;
 		_timeInWater = 0f;
 		_bobTime = 0f;
@@ -250,6 +255,7 @@ public partial class FishingRod : Node2D
 
 	private void FailCast(Vector2 aim)
 	{
+		AudioManager.Instance?.PlaySFX(AudioManager.CannotCast);
 		// wiggle so players knows click registered but didn't work
 		_activeTween?.Kill();
 		_activeTween = CreateTween();
@@ -296,6 +302,10 @@ public partial class FishingRod : Node2D
 	// REELING
 	private void StartReel()
 	{
+		if (IsInstanceValid(_hookedFish))
+		{
+			AudioManager.Instance?.PlaySFX(AudioManager.Catch);
+		}
 		SetState(RodState.Reeling);
 
 		Vector2 from = _bobber.GlobalPosition;
@@ -362,6 +372,7 @@ public partial class FishingRod : Node2D
 				{
 					_hud.AddScore(points);
 				}
+				EmitSignal(SignalName.FishCaught, caughtFish.Data, points, new Vector2(fishStart.X, GetViewportRect().End.Y));
 				
 				GD.Print($"Awarded {points} points!");
 				
@@ -376,6 +387,21 @@ public partial class FishingRod : Node2D
 
 
 	// HELPERS
+	// called by BiteController when player didn't reel in fast enough
+	// fish lets go and line reels back in empty
+	public void FishEscaped()
+	{
+		if (State != RodState.Bite)
+		{
+			return;
+		}
+
+		_hookedFish = null;
+		_fishHooked = false;
+		_canReel = false;
+		StartReel(); // with no hooked fish, this just brings bobber back to rod
+	}
+	
 	private void SetState(RodState newState)
 	{
 		State = newState;
