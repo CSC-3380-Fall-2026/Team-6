@@ -11,6 +11,7 @@ public partial class SceneManager : Node
 	public const string FishingLevel = "res://Scenes/GoneFishing.tscn";
 	public const string HighScoresScreen = "res://Scenes/HighScoresScreen.tscn";
 	public const string FishNinja = "res://Scenes/FishNinja.tscn";
+	public const string FishCollectionScreen = "res://Scenes/FishCollectionScreen.tscn";
 
 	// Names of the two minigames. StartGame stores one in SelectedGame, and SaveManager keeps a high score list for each
 	public const string GoneFishingId = "Gone Fishing";
