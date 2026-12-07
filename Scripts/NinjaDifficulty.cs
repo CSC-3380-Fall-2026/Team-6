@@ -47,24 +47,23 @@ public partial class NinjaDifficulty : Node
 	{
 		if (launcher == null || hud == null || banner == null) {
 			GD.PushError("NinjaDifficulty: assign the launcher, HUD and banner in the Inspector");
-			SetProcess(false);
 			SetProcessUnhandledInput(false);
 			return;
 		}
 		if (pointsPerRamp < 1 || maxRamp < 1) {
 			GD.PushError("NinjaDifficulty: Points Per Ramp and Max Ramp need to be 1 or more");
-			SetProcess(false);
 			SetProcessUnhandledInput(false);
 			return;
 		}
 
 		banner.Visible = false;
 		ApplyRamp();
+		hud.ScoreChanged += OnScoreChanged;
 	}
 	// Ramps up when the score reaches the next ramp's points
-	public override void _Process(double delta)
+	private void OnScoreChanged(int score)
 	{
-		RampUpTo(Mathf.Min(hud.GetScore() / pointsPerRamp, maxRamp));
+		RampUpTo(Mathf.Min(score / pointsPerRamp, maxRamp));
 	}
 
 	// K adds points and L jumps straight to the last ramp in debug builds.

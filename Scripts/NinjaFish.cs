@@ -5,6 +5,10 @@ using Godot;
 // Fish that shouldn't be cut get an outline so they're easy to tell apart. This can be changed later for a more fitting thing
 public partial class NinjaFish : Node2D
 {
+	// Emitted when the fish is sliced
+	[Signal]
+	public delegate void SlicedEventHandler(NinjaFish fish, Vector2 direction);
+
 	// Fired just before the fish removes itself for falling off the bottom
 	[Signal] public delegate void FellOffScreenEventHandler(NinjaFish fish);
 
@@ -75,6 +79,73 @@ public partial class NinjaFish : Node2D
 		}
 	}
 	// Adds a shader to the sprite that draws an outline around it, so fish that shouldn't be cut are easy to tell apart.
+	// Checks whether a swipe between two screen positions intersects this fish's sprite.
+	// Converts the swipe into the sprite's local coordinate space so position and rotation are accounted for.
+	public bool IntersectsSwipe(Vector2 fromScreen, Vector2 toScreen)
+    {
+        if (sprite == null || sprite.Texture == null)
+        {
+            return false;
+        }
+
+		Transform2D screenToSprite = sprite.GetGlobalTransformWithCanvas().AffineInverse();
+
+		Vector2 from = screenToSprite * fromScreen;
+		Vector2 to = screenToSprite * toScreen;
+
+		Rect2 bounds = sprite.GetRect();
+
+		float distance = from.DistanceTo(to);
+		int steps = Mathf.Max(1, Mathf.CeilToInt(distance / 8f));
+
+		for (int i = 0; i <= steps; i++)
+        {
+            Vector2 point = from.Lerp(to, (float)i / steps);
+
+			if (bounds.HasPoint(point))
+            {
+                return true;
+            }
+        }
+
+		return false;
+
+
+
+
+    }
+	// Creates the split effect using the cut sprite when available, or the original sprite as a fallback.
+	public void Split(Vector2 swipeDirection)
+    {
+        if (Data == null)
+        {
+            return;
+        }
+
+		EmitSignal(SignalName.Sliced, this, swipeDirection);
+
+		Texture2D splitTexture = Data.FishNinjaCutSprite;
+
+		if (splitTexture == null)
+		{
+            splitTexture = Data.FishNinjaSprite;
+        }
+
+		if (splitTexture == null)
+        {
+            GD.PushWarning("NinjaFish: no sprite available for " + Data?.FishName);
+			return;
+        }
+
+		FishSplitEffect splitEffect = new FishSplitEffect();
+
+		GetParent().AddChild(splitEffect);
+		splitEffect.GlobalPosition = GlobalPosition;
+
+		splitEffect.Start(splitTexture, swipeDirection, sprite.Scale);
+
+		QueueFree();
+    }
 	private void AddOutline()
 	{
 		ShaderMaterial outline = new ShaderMaterial { Shader = GD.Load<Shader>(OutlineShaderPath) };

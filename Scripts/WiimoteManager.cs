@@ -224,7 +224,6 @@ public partial class WiimoteManager : Node2D
 				_isAPressed = ((buffer[2] & ButtonAMask) != 0);
 				if(_isAPressed && !(_wasAPressed))
 				{
-					Callable.From(() => OnWiimoteAClicked?.Invoke()).CallDeferred();
 					Callable.From(() => SimulateMouseClick(true)).CallDeferred();
 				}
 				else if (!_isAPressed && _wasAPressed)
@@ -276,14 +275,12 @@ public partial class WiimoteManager : Node2D
 				//notice that both the x and the y coordinate both share the same byte for their last two bits. This is why we have to bitwise mask the data to get the correct bits for each coordinate.
 				//That also optimizes space, as we use the same byte for both coordinates.
 
-				GD.Print($"Raw IR Camera bytes: {buffer[IrDot1XByteIndex]}, {buffer[IrDot2XByteIndex]}");
 				if (buffer[IrDot1XByteIndex] != IrNoDataFlag)
 				{
 					//this line of code is clicking both bytes together to make a 10 bit integer for the x coordinate. The first part is the 8 bit data, the second part is the last two bits of data that are stored in a different byte.
 					dot1X = buffer[IrDot1XByteIndex] | ((buffer[IrDotSharedBitsByte1Index] & IrXAxisBitmask) << IrXAxisShift);
 					//this line of code is clicking both bytes together to make a 10 bit integer for the y coordinate. The first part is the 8 bit data, the second part is the last two bits of data that are stored in a different byte.
 					dot1Y = buffer[IrDot1YByteIndex] | ((buffer[IrDotSharedBitsByte1Index] & IrYAxisBitmask) << IrYAxisShift);
-					GD.Print($"Wiimote IR Dot 1 Position: ({dot1X}, {dot1Y})");
 				}
 				//Same thing. This is just the y coordinate following the same logic with the next avaliable bytes.
 				if(buffer[IrDot2XByteIndex] != IrNoDataFlag)
@@ -306,7 +303,6 @@ public partial class WiimoteManager : Node2D
 				centeredX = (invertedMidpoint.X - (IrCameraMaxWidth / MidpointDivisor)) * Sensitivity.X;
 				centeredY = (invertedMidpoint.Y - (IrCameraMaxHeight/ MidpointDivisor)) * Sensitivity.Y;
 				
-				GD.Print($"Aiming Midpoint: ({invertedMidpoint.X}, {invertedMidpoint.Y})");
 
 				//convert to percentage 0.0 - 1.0 "What percentage of the screen is taken up"
 				normalizedX = (centeredX + (IrCameraMaxWidth / MidpointDivisor)) / IrCameraMaxWidth;
@@ -314,7 +310,6 @@ public partial class WiimoteManager : Node2D
 
 				//Scale to Screen Pixels of the actual screen resolution.
 				_cursorPosition = new Vector2(normalizedX * ScreenWidth, normalizedY * ScreenHeight) - CenterOffset;
-				GD.Print($"Mapped Screen Cursor: ({_cursorPosition.X}, {_cursorPosition.Y})");
 			}
 
 			}
@@ -467,7 +462,8 @@ public partial class WiimoteManager : Node2D
 		}
 		
 		// Instead of the raw math, grab the exact coordinate the Viewport is currently using.
-		Vector2 exactMousePos = GetViewport().GetMousePosition();
+		// Input events are in window pixels, so convert it for when the window isn't exactly 1920x1080.
+		Vector2 exactMousePos = GetViewport().GetScreenTransform() * GetViewport().GetMousePosition();
 		clickEvent.Position = exactMousePos;
 		clickEvent.GlobalPosition = exactMousePos;
 		

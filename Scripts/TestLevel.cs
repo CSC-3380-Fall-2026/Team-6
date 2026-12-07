@@ -20,6 +20,7 @@ public partial class TestLevel : Control
 			gameMarker.Text = game;
 		}
 
+		backButton.MouseEntered += OnBackButtonMouseEntered;
 		backButton.Pressed += GoBack;
 	}
 
@@ -31,9 +32,15 @@ public partial class TestLevel : Control
 		}
 	}
 
+	private static void OnBackButtonMouseEntered()
+	{
+		AudioManager.Instance?.PlaySFX(AudioManager.MenuHover);
+	}
+
 	// Returns to whichever screen opened this one
 	private void GoBack()
 	{
+		AudioManager.Instance?.PlaySFX(AudioManager.MenuClick);
 		SceneManager.Instance.ChangeScene(SceneManager.Instance.PreviousScene);
 	}
 }

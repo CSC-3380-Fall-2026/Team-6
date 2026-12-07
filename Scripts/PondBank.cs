@@ -24,6 +24,9 @@ public partial class PondBank : Node2D
 
     private const float Half = 0.5f;
 
+    // how much of water the dirt wall covers, so fish spawner keep fish out from under it
+    public float WallHeight => _wallHeight;
+
     public override void _Ready()
     {
         if (_waterShape == null || _waterShape.Polygon.Length < 3)

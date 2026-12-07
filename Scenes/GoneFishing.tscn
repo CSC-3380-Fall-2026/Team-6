@@ -7,10 +7,10 @@
 [ext_resource type="Texture2D" uid="uid://jdxc523lage2" path="res://Assets/Pond/water.png" id="3_o6uj6"]
 [ext_resource type="Script" uid="uid://do5ketj8qnl2o" path="res://Scripts/Components/BackToMainMenu.cs" id="4_back"]
 [ext_resource type="PackedScene" uid="uid://4mydybhdhrux" path="res://Scenes/GameHud.tscn" id="5_wgts6"]
-[ext_resource type="Resource" path="res://Resources/Levels/level1.tres" id="9_level1"]
-[ext_resource type="Resource" path="res://Resources/Levels/level2.tres" id="9_level2"]
-[ext_resource type="Resource" path="res://Resources/Levels/level3.tres" id="9_level3"]
-[ext_resource type="Resource" path="res://Resources/Levels/level4.tres" id="9_level4"]
+[ext_resource type="Resource" uid="uid://cho06k0sr80ml" path="res://Resources/Levels/level1.tres" id="9_level1"]
+[ext_resource type="Resource" uid="uid://c24jy57tittin" path="res://Resources/Levels/level2.tres" id="9_level2"]
+[ext_resource type="Resource" uid="uid://cvh2s5u1vnk1u" path="res://Resources/Levels/level3.tres" id="9_level3"]
+[ext_resource type="Resource" uid="uid://f2ruefb4nflk" path="res://Resources/Levels/level4.tres" id="9_level4"]
 [ext_resource type="Script" uid="uid://bx5umpa6dlpt" path="res://Scripts/FishSpawner.cs" id="9_n5wfh"]
 [ext_resource type="PackedScene" uid="uid://ccy4pe4eswv5f" path="res://Scenes/FishInPond.tscn" id="10_cs8w8"]
 [ext_resource type="Resource" uid="uid://bj8hm5651aasx" path="res://Resources/Fish/anchovy.tres" id="11_qp6bd"]
@@ -38,6 +38,7 @@
 [ext_resource type="Script" uid="uid://ffgpxd1a6iw1" path="res://Scripts/FishingLevelManager.cs" id="31_cs8w8"]
 [ext_resource type="Texture2D" uid="uid://373bir2hsav2" path="res://Assets/Pond/dirt.png" id="31_o6uj6"]
 [ext_resource type="PackedScene" uid="uid://brqwf7lix4d0v" path="res://Scenes/BiteAlert.tscn" id="32_alert"]
+[ext_resource type="Script" uid="uid://b572gte1p7ilt" path="res://Scripts/CatchFeedback.cs" id="36_kdkqv"]
 [ext_resource type="PackedScene" uid="uid://dgv6s2il8h20p" path="res://Scenes/PondFlowerBush.tscn" id="32_oum5a"]
 [ext_resource type="PackedScene" uid="uid://dhn3hkspja5dc" path="res://Scenes/PondTree.tscn" id="33_0di7p"]
 [ext_resource type="PackedScene" uid="uid://c7ueqxy66ict4" path="res://Scenes/PondBush.tscn" id="34_oum5a"]
@@ -186,18 +187,21 @@ scale = Vector2(4, 4)
 position = Vector2(1716, 511.00003)
 scale = Vector2(5, 5)
 
-[node name="PondFrog" parent="Decorations" unique_id=510272750 instance=ExtResource("43_e1ifn")]
+[node name="PondFrog" parent="Decorations" unique_id=510272750 node_paths=PackedStringArray("_waterShape") instance=ExtResource("43_e1ifn")]
 position = Vector2(75, 756)
 scale = Vector2(4.5, 4.5)
+_waterShape = NodePath("../../WaterArea/WaterShape")
 
-[node name="PondFrog2" parent="Decorations" unique_id=873295752 instance=ExtResource("43_e1ifn")]
+[node name="PondFrog2" parent="Decorations" unique_id=873295752 node_paths=PackedStringArray("_waterShape") instance=ExtResource("43_e1ifn")]
 position = Vector2(774, 115)
 scale = Vector2(4.5, 4.5)
+_waterShape = NodePath("../../WaterArea/WaterShape")
 
-[node name="PondFrog3" parent="Decorations" unique_id=1688867626 instance=ExtResource("43_e1ifn")]
+[node name="PondFrog3" parent="Decorations" unique_id=1688867626 node_paths=PackedStringArray("_waterShape") instance=ExtResource("43_e1ifn")]
 position = Vector2(1813, 982)
 scale = Vector2(4.5, 4.5)
 flip_h = true
+_waterShape = NodePath("../../WaterArea/WaterShape")
 
 [node name="PondButterfly" parent="Decorations" unique_id=1260083103 instance=ExtResource("36_cnqsx")]
 position = Vector2(1721.0001, 791.00006)
@@ -284,10 +288,20 @@ theme_override_styles/background = SubResource("StyleBoxFlat_hlhnc")
 theme_override_styles/fill = SubResource("StyleBoxFlat_nr1gc")
 show_percentage = false
 
+[node name="CatchFeedback" type="Control" parent="HUDLayer" unique_id=214961855 node_paths=PackedStringArray("_fishingRod")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("36_kdkqv")
+_fishingRod = NodePath("../../RodPivot")
+
 [node name="BackToMainMenu" type="Node" parent="." unique_id=570052545]
 script = ExtResource("4_back")
 
-[node name="FishingLevelmanager" type="Node" parent="." unique_id=970986357 node_paths=PackedStringArray("_hud", "_fishSpawner", "_levelLabel", "_banner", "_statsLabel", "_levelProgress")]
+[node name="FishingLevelManager" type="Node" parent="." unique_id=970986357 node_paths=PackedStringArray("_hud", "_fishSpawner", "_levelLabel", "_banner", "_statsLabel", "_levelProgress")]
 script = ExtResource("31_cs8w8")
 _hud = NodePath("../HUDLayer/GameHud")
 _fishSpawner = NodePath("../FishSpawner")

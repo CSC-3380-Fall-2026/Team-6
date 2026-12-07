@@ -62,6 +62,7 @@ public partial class FishLauncher : Node
 
 	public int WaveNumber { get; private set; }
 	public int FishInFlight => inFlight.Count;
+	public IReadOnlyList<NinjaFish> InFlight => inFlight;
 	// Checks the Inspector slots and loads every fish that has a Fish Ninja sprite, then waits one break before the first wave
  	public override void _Ready()
 	{
@@ -206,6 +207,7 @@ public partial class FishLauncher : Node
 	private void OnFishFellOffScreen(NinjaFish fish)
 	{
 		if (fish.ShouldCut) {
+			AudioManager.Instance?.PlaySFX(AudioManager.LifeLost);
 			EmitSignal(SignalName.FishMissed, fish.Data);
 		}
 	}
