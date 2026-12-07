@@ -110,7 +110,6 @@ public partial class WiimoteManager : Node2D
 	// IR & Core Button Parsing Constants
 	// =========================================================================
 	// In Mode 0x33 (Extended IR), the camera tracks up to 4 bright IR blobs
-	// (3 bytes each, starting at byte 6). Tracking all we want all four to be tracked, otherwise the spare 2 blobs will lock onto something random like a lamp.
 	// (3 bytes each, starting at byte 6). Tracking all 4 lets us keep locking onto
 	// the two sensor bar LEDs even when stray lamps/reflections appear, and fall
 	// back cleanly when one LED leaves the edge of the camera view.
@@ -162,6 +161,19 @@ public partial class WiimoteManager : Node2D
 	private const string WiiBAction = "wii_b_trigger";
 	private const string WiiPlusAction = "wii_+_button";
 
+	// Background Bluetooth auto-pairing timings and concurrency guard states.
+	// After BluetoothSetServiceState enables the HID profile, Windows PnP can take
+	// several seconds (up to ~10s here: 20 polls x 500ms) to finish mounting the
+	// HID driver before DeviceList.Local.GetHidDevices(0x057E) can see it.
+	private const int DefaultBluetoothScanIntervalMs = 2000;
+	private const int DefaultBluetoothPostPairCooldownMs = 3000;
+	private const int InitialBluetoothScanDelayMs = 1000;
+	private const int PostPairHidPollIntervalMs = 500;
+	private const int MaxPostPairHidPollAttempts = 20;
+	private const int MinBluetoothLoopDelayMs = 100;
+	private const int HidConnectIdle = 0;
+	private const int HidConnectInProgress = 1;
+
 	public enum ControlMode
 	{
 		Wiimote,
@@ -192,6 +204,15 @@ public partial class WiimoteManager : Node2D
 	private volatile bool _isShuttingDown;
 	private bool _shutdownCompleted;
 	private long _lastInitTimestampMs;
+	// CancellationTokenSource lets us cancel pending Task.Delay waits and signal
+	// any active Bluetooth scan to stop cleanly when the game exits.
+	private CancellationTokenSource _bluetoothScanCts;
+	private volatile bool _isBluetoothScanRunning;
+
+	// Atomic busy flag (0 = idle, 1 = connecting) used with Interlocked.CompareExchange
+	// so two background threads can never try to open the HID stream at the same time.
+	private int _hidConnectState = HidConnectIdle;
+	private bool _hasLoggedNoController;
 
 	private volatile bool _isAPressed;
 	private volatile bool _isBPressed;
@@ -227,6 +248,26 @@ public partial class WiimoteManager : Node2D
 	[Export] public Vector2 Sensitivity = new Vector2(2.4f, 1.8f);
 	// Screen pixels subtracted from the mapped cursor position; updated by CalibrationScreen.
 	[Export] public Vector2 CenterOffset = Vector2.Zero;
+
+	/// <summary>
+	/// Enables background Windows Bluetooth auto-pairing for Wii Remotes in SYNC or 1+2 mode.
+	/// </summary>
+	[Export] public bool EnableBluetoothAutoPair { get; set; } = true;
+
+	/// <summary>
+	/// Delay in milliseconds between disconnected Bluetooth auto-pair scans.
+	/// </summary>
+	[Export] public int BluetoothScanIntervalMs { get; set; } = DefaultBluetoothScanIntervalMs;
+
+	/// <summary>
+	/// Cooldown in milliseconds after a successful Bluetooth pair or error before scanning again.
+	/// </summary>
+	[Export] public int BluetoothPostPairCooldownMs { get; set; } = DefaultBluetoothPostPairCooldownMs;
+
+	/// <summary>
+	/// Prints detailed Win32 Bluetooth discovery and pairing diagnostics to the Godot Output log.
+	/// </summary>
+	[Export] public bool VerboseBluetoothLogging { get; set; } = false;
 
 	public ControlMode CurrentControlMode
 	{
@@ -318,7 +359,8 @@ public partial class WiimoteManager : Node2D
 
 		// Run Bluetooth discovery on a separate background thread so Godot doesn't
 		// freeze the window while Windows scans HID devices.
-		Task.Run(ConnectToWiimote);
+		Task.Run(() => ConnectToWiimoteGuarded(forceReconnect: false));
+		StartBluetoothAutoPairLoop();
 	}
 
 	public override void _Notification(int what)
@@ -337,6 +379,7 @@ public partial class WiimoteManager : Node2D
 		OnWiimoteBClicked -= HandleWiimoteB;
 		OnWiimotePlusClicked -= HandleWiimotePlus;
 
+		StopBluetoothAutoPairLoop();
 		ShutdownWiimote();
 	}
 
@@ -356,6 +399,8 @@ public partial class WiimoteManager : Node2D
 			_isReading = false;
 			stream = _dataStream;
 		}
+
+		StopBluetoothAutoPairLoop();
 
 		if (stream != null)
 		{
@@ -377,10 +422,17 @@ public partial class WiimoteManager : Node2D
 		CleanupConnection();
 	}
 
-	private void CleanupConnection()
+	private void CleanupConnection(HidStream expectedStream = null)
 	{
 		lock (_streamLock)
 		{
+			// If an old ReadIncomingData() thread exits after a newer stream has already
+			// replaced _dataStream, ignore its cleanup so it doesn't close the new stream.
+			if (expectedStream != null && !ReferenceEquals(_dataStream, expectedStream))
+			{
+				return;
+			}
+
 			_isReading = false;
 			_isReceivingPackets = false;
 
@@ -538,27 +590,254 @@ public partial class WiimoteManager : Node2D
 	}
 
 	// =========================================================================
-	// HID Connection & IR Camera Initialization
+	// Windows Bluetooth Auto-Pairing
 	// =========================================================================
 
-	private void ConnectToWiimote()
+	private void LogBluetoothDiagnostic(string message)
+	{
+		if (!VerboseBluetoothLogging)
+		{
+			return;
+		}
+
+		GD.Print($"[WiimoteBT] {message}");
+	}
+
+	// Starts the background Bluetooth discovery loop when the autoload enters the tree.
+	// Runs asynchronously so blocking Win32 Bluetooth inquiries never freeze Godot.
+	private void StartBluetoothAutoPairLoop()
+	{
+		if (!EnableBluetoothAutoPair)
+		{
+			LogBluetoothDiagnostic("StartBluetoothAutoPairLoop skipped: EnableBluetoothAutoPair is false.");
+			return;
+		}
+
+		if (!OperatingSystem.IsWindows())
+		{
+			LogBluetoothDiagnostic("StartBluetoothAutoPairLoop skipped: non-Windows platform.");
+			return;
+		}
+
+		if (_isBluetoothScanRunning)
+		{
+			LogBluetoothDiagnostic("StartBluetoothAutoPairLoop skipped: scan loop already running.");
+			return;
+		}
+
+		if (_isShuttingDown)
+		{
+			LogBluetoothDiagnostic("StartBluetoothAutoPairLoop skipped: shutting down.");
+			return;
+		}
+
+		StopBluetoothAutoPairLoop();
+		_bluetoothScanCts = new CancellationTokenSource();
+		_isBluetoothScanRunning = true;
+		LogBluetoothDiagnostic($"Starting Bluetooth auto-pair loop (scanInterval={BluetoothScanIntervalMs}ms, postPairCooldown={BluetoothPostPairCooldownMs}ms).");
+		_ = RunBluetoothAutoPairLoopAsync(_bluetoothScanCts.Token);
+	}
+
+	// Cancels and disposes the CancellationTokenSource on exit/shutdown so any
+	// sleeping Task.Delay or in-flight scan aborts immediately without hanging teardown.
+	private void StopBluetoothAutoPairLoop()
+	{
+		CancellationTokenSource cts = _bluetoothScanCts;
+		_bluetoothScanCts = null;
+		if (cts == null)
+		{
+			return;
+		}
+
+		LogBluetoothDiagnostic("Stopping Bluetooth auto-pair loop.");
+
+		try
+		{
+			cts.Cancel();
+		}
+		catch (ObjectDisposedException)
+		{
+		}
+		finally
+		{
+			cts.Dispose();
+		}
+	}
+
+	// Periodically checks for newly woken or discoverable Wii Remotes whenever no
+	// remote is currently active (never scans while tracking or sleeping in Phase 3).
+	private async Task RunBluetoothAutoPairLoopAsync(CancellationToken cancellationToken)
 	{
 		try
 		{
+			LogBluetoothDiagnostic($"Bluetooth auto-pair loop waiting initial {InitialBluetoothScanDelayMs}ms...");
+			await Task.Delay(InitialBluetoothScanDelayMs, cancellationToken);
+
+			while (!cancellationToken.IsCancellationRequested && !_isShuttingDown)
+			{
+				int nextDelayMs = Math.Max(MinBluetoothLoopDelayMs, BluetoothScanIntervalMs);
+
+				if (!IsWiimoteActive)
+				{
+					try
+					{
+						// Picks up an already-paired remote woken up after launch without thrashing an existing open stream.
+						bool openedNewStream = await Task.Run(() => ConnectToWiimoteGuarded(forceReconnect: false), cancellationToken);
+
+						if (openedNewStream)
+						{
+							LogBluetoothDiagnostic("Existing/woken HID Wiimote stream opened; skipping Bluetooth inquiry.");
+							nextDelayMs = Math.Max(MinBluetoothLoopDelayMs, BluetoothPostPairCooldownMs);
+						}
+						else if (!IsWiimoteActive && !cancellationToken.IsCancellationRequested && !_isShuttingDown)
+						{
+							Action<string> diagnosticLogger = VerboseBluetoothLogging ? LogBluetoothDiagnostic : null;
+							bool connected = await WiimoteBluetoothPairer.TryAutoConnectAsync(cancellationToken, diagnosticLogger);
+							if (connected)
+							{
+								GD.Print("Bluetooth auto-pair succeeded.");
+
+								// Wait for Windows PnP to finish mounting the Bluetooth HID driver and poll
+								// until HidSharp sees the new device (or we hit the 10-second cap).
+								bool postPairConnected = false;
+								for (int attempt = 0; attempt < MaxPostPairHidPollAttempts; attempt++)
+								{
+									await Task.Delay(PostPairHidPollIntervalMs, cancellationToken);
+									bool shouldForceCleanup = attempt == 0;
+									postPairConnected = await Task.Run(() => ConnectToWiimoteGuarded(forceReconnect: shouldForceCleanup, isPostPairPoll: true), cancellationToken);
+									if (postPairConnected || IsWiimoteActive)
+									{
+										break;
+									}
+								}
+
+								LogBluetoothDiagnostic($"Post-pair HID mount poll finished: connected={postPairConnected}, active={IsWiimoteActive}.");
+								nextDelayMs = Math.Max(MinBluetoothLoopDelayMs, BluetoothPostPairCooldownMs);
+							}
+							else
+							{
+								LogBluetoothDiagnostic("TryAutoConnectAsync returned false.");
+							}
+						}
+					}
+					catch (OperationCanceledException)
+					{
+						break;
+					}
+					catch (ObjectDisposedException)
+					{
+						break;
+					}
+					catch (Exception ex)
+					{
+						GD.PushWarning($"Bluetooth auto-pair scan error: {ex.Message}");
+						nextDelayMs = Math.Max(MinBluetoothLoopDelayMs, BluetoothPostPairCooldownMs);
+					}
+				}
+
+				await Task.Delay(nextDelayMs, cancellationToken);
+			}
+		}
+		catch (OperationCanceledException)
+		{
+			// Expected when stopping the auto-pair loop during teardown.
+		}
+		catch (ObjectDisposedException)
+		{
+			// Expected if the CancellationTokenSource is disposed concurrently on teardown.
+		}
+		finally
+		{
+			_isBluetoothScanRunning = false;
+			LogBluetoothDiagnostic("Bluetooth auto-pair loop exited.");
+		}
+	}
+
+	// Serializes HID connection attempts across startup and the auto-pair loop.
+	// When forceReconnect is false, an existing open reader stream is left alone so
+	// a permanently paired remote can wake on it; when true, any dead stream is cleared first.
+	private bool ConnectToWiimoteGuarded(bool forceReconnect, bool isPostPairPoll = false)
+	{
+		if (_isShuttingDown || IsWiimoteActive)
+		{
+			return false;
+		}
+
+		if (!forceReconnect)
+		{
+			lock (_streamLock)
+			{
+				// Keep an existing open reader stream alive so a permanently paired remote can wake on it.
+				if (_dataStream != null && _isReading)
+				{
+					return false;
+				}
+			}
+		}
+
+		if (Interlocked.CompareExchange(ref _hidConnectState, HidConnectInProgress, HidConnectIdle) != HidConnectIdle)
+		{
+			return false;
+		}
+
+		try
+		{
+			if (forceReconnect)
+			{
+				CleanupStaleDisconnectedStream();
+			}
+
+			return ConnectToWiimote(isPostPairPoll);
+		}
+		finally
+		{
+			Interlocked.Exchange(ref _hidConnectState, HidConnectIdle);
+		}
+	}
+
+	private void CleanupStaleDisconnectedStream()
+	{
+		bool hasStaleStream;
+		lock (_streamLock)
+		{
+			hasStaleStream = _dataStream != null && !_isReceivingPackets;
+		}
+
+		if (hasStaleStream)
+		{
+			CleanupConnection();
+		}
+	}
+
+	// =========================================================================
+	// HID Connection & IR Camera Initialization
+	// =========================================================================
+
+	private bool ConnectToWiimote(bool isPostPairPoll = false)
+	{
+		try
+		{
+			bool foundAnyNintendoDevice = false;
+
 			// Ask HidSharp for all HID devices matching Nintendo's Vendor ID (0x057E).
 			foreach (HidDevice device in DeviceList.Local.GetHidDevices(NintendoVendorId))
 			{
 				if (_isShuttingDown)
 				{
-					return;
+					return false;
 				}
+
+				foundAnyNintendoDevice = true;
+				LogBluetoothDiagnostic($"Found Nintendo HID device: ProductID=0x{device.ProductID:X4}, Path={device.DevicePath}");
 
 				if (device.ProductID != WiimoteProductIdStandard && device.ProductID != WiimoteProductIdPlus)
 				{
 					continue;
 				}
 
-				if (!device.TryOpen(out HidStream openedStream))
+				bool tryOpenSucceeded = device.TryOpen(out HidStream openedStream);
+				LogBluetoothDiagnostic($"HidDevice.TryOpen(ProductID=0x{device.ProductID:X4}, Path={device.DevicePath}) {(tryOpenSucceeded ? "succeeded" : "failed")}.");
+				if (!tryOpenSucceeded)
 				{
 					continue;
 				}
@@ -570,7 +849,7 @@ public partial class WiimoteManager : Node2D
 					if (_isShuttingDown)
 					{
 						openedStream.Dispose();
-						return;
+						return false;
 					}
 
 					_connectedDevice = device;
@@ -584,19 +863,28 @@ public partial class WiimoteManager : Node2D
 				if (_isShuttingDown)
 				{
 					CleanupConnection();
-					return;
+					return false;
 				}
 
 				// Start the continuous Bluetooth reading loop on its own worker thread.
 				_isReading = true;
 				Task.Run(ReadIncomingData);
-				return;
+				_hasLoggedNoController = false;
+				return true;
 			}
 
-			if (!IsWiimoteActive)
+			if (isPostPairPoll && !foundAnyNintendoDevice)
 			{
+				LogBluetoothDiagnostic("Post-pair HID poll: no Nintendo HID devices mounted yet.");
+			}
+
+			if (!IsWiimoteActive && !_hasLoggedNoController)
+			{
+				_hasLoggedNoController = true;
 				GD.Print("No controller found, using mouse.");
 			}
+
+			return false;
 		}
 		catch (Exception ex)
 		{
@@ -605,6 +893,7 @@ public partial class WiimoteManager : Node2D
 				GD.PushError($"Error initializing native Wiimote HID connection: {ex.Message}");
 			}
 			CleanupConnection();
+			return false;
 		}
 	}
 
@@ -845,7 +1134,7 @@ public partial class WiimoteManager : Node2D
 			}
 
 			// Clear _dataStream so IsWiimoteActive flips to false and mouse control resumes.
-			CleanupConnection();
+			CleanupConnection(stream);
 		}
 	}
 
