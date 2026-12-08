@@ -3,6 +3,8 @@ using System.Collections.Generic;
 
 public partial class SliceDetector : Node2D
 {
+	[Signal]
+	public delegate void IncorrectFishSlicedEventHandler();
 	// References to the cursor, fish launcher, and HUD assigned in the Inspector.
 	private CursorNode cursor;
 	[Export] private FishLauncher fishLauncher;
@@ -83,6 +85,19 @@ public partial class SliceDetector : Node2D
 
 		cursor.PrimaryPressed += OnPrimaryPressed;
 		cursor.PrimaryReleased += OnPrimaryReleased;
+	}
+
+	public void StopSlicing()
+	{
+		slicing = false;
+
+		if (cursor != null)
+		{
+			cursor.PrimaryPressed -= OnPrimaryPressed;
+			cursor.PrimaryReleased -= OnPrimaryReleased;
+		}
+		bladeTrail?.ClearPoints();
+		SetProcess(false);
 	}
 
 	// The cursor is an autoload that outlives this scene, so stop listening to it
@@ -205,7 +220,7 @@ public partial class SliceDetector : Node2D
 				continue;
 			}
 
-			if (slicedFish.Contains(fish) || !fish.ShouldCut)
+			if (slicedFish.Contains(fish))
 			{
 				continue;
 			}
@@ -217,6 +232,12 @@ public partial class SliceDetector : Node2D
 
 			slicedFish.Add(fish);
 			fish.TreeExited += () => slicedFish.Remove(fish);
+
+			if (!fish.ShouldCut)
+			{
+				EmitSignal(SignalName.IncorrectFishSliced);
+				continue;
+			}
 
 			fish.Sliced += OnFishSliced;
 			fish.Split(to - from);

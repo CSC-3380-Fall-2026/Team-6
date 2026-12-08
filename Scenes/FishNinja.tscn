@@ -42,6 +42,12 @@ font_color = Color(1, 0.3529412, 0.3529412, 1)
 outline_size = 12
 outline_color = Color(0.011764706, 0.011764706, 0.011764706, 1)
 
+[sub_resource type="LabelSettings" id="LabelSettings_IncorrectX"]
+font_size = 400
+font_color = Color(1, 0.1, 0.1, 1)
+outline_size = 20
+outline_color = Color(0, 0, 0, 1)
+
 [node name="FishNinja" type="Control" unique_id=1441305576]
 layout_mode = 3
 anchors_preset = 15
@@ -127,6 +133,31 @@ label_settings = SubResource("LabelSettings_hlhnc")
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="GameOverLabel" type="Label" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "GAME OVER"
+label_settings = SubResource("LabelSettings_hlhnc")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="IncorrectSliceLabel" type="Label" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "X"
+label_settings = SubResource("LabelSettings_IncorrectX")
+horizontal_alignment = 1
+vertical_alignment = 1
 [node name="CursorSkin" type="Node" parent="." unique_id=1719527820]
 script = ExtResource("8_8jow3")
 _picture = ExtResource("9_slbli")
