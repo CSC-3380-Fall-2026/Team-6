@@ -19,6 +19,8 @@ public partial class AudioManager : Node
 	public const string PauseOpen = "pause_open";
 	public const string PauseClose = "pause_close";
 	public const string PointsTick = "points_tick";
+	public const string Calibrating = "calibrating";
+	public const string CalibrationComplete = "calibration_complete";
 
 	//Gone Fishing Specific SFX
 	public const string Cast = "cast";
@@ -30,11 +32,15 @@ public partial class AudioManager : Node
 	public const string CaughtFishJingle = "caught_fish_jingle";
 	public const string NewFish = "new_fish";
 	public const string FishEscape = "fish_escape";
+	public const string LevelUp = "level_up";
 
 
 
 	//Fish Ninja Specific SFX
-	public const string Slice = "slice";
+	public const string CuttingNoise = "cutting_noise";
+	public const string ComboBubble = "combo_bubble";
+	public const string ComboLost = "combo_lost";
+	public const string RampUp = "ramp_up";
 	public const string LifeLost = "life_lost";
 	public const string GameOver = "game_over";
 
@@ -44,9 +50,9 @@ public partial class AudioManager : Node
 	// Every sound effect name, comma separated, for the Inspector. Clickable uses it with PropertyHint.EnumSuggestion
 	// to show these names as a dropdown on its hover and click sounds, while still allowing the field to be left blank for no sound.
 	public const string SfxNames = MenuHover + "," + MenuClick + "," + Cast + "," + CannotCast + "," + BobberSplash + ","
-		+ Nibble + "," + Bite + "," + Catch + "," + CaughtFishJingle + "," + NewFish + "," + FishEscape + ","
-		+ Slice + "," + LifeLost + "," + GameOver + ","
-		+ GameStart + "," + PauseOpen + "," + PauseClose + "," + PointsTick;
+		+ Nibble + "," + Bite + "," + Catch + "," + CaughtFishJingle + "," + NewFish + "," + FishEscape + "," + LevelUp + ","
+		+ CuttingNoise + "," + ComboBubble + "," + ComboLost + "," + RampUp + "," + LifeLost + "," + GameOver + ","
+		+ GameStart + "," + PauseOpen + "," + PauseClose + "," + PointsTick + "," + Calibrating + "," + CalibrationComplete;
 
 	// Music track names for PlayMusic
 	public const string MenuMusic = "menu";
@@ -55,12 +61,15 @@ public partial class AudioManager : Node
 
 	// Ambience track and one-shot names
 	public const string PondAmbience = "pond_ambience";
+	public const string OceanAmbience = "ocean_ambience";
 	public const string FrogCroak = "frog_croak";
+	public const string Seagull = "seagull";
 
 	private const string SfxBus = "SFX";
 	private const string MusicBus = "Music";
 	private const string AmbienceBus = "Ambience";
 	private const string VolumeDbRangeHint = "-24,12,0.5";
+	private const string PitchRangeHint = "0.5,2.0,0.01";
 	private const int InvalidBusIndex = -1;
 	// How many copies of the same sound effect can play over each other, like several slices in a row
 	private const int VoicesPerSound = 4;
@@ -71,8 +80,16 @@ public partial class AudioManager : Node
 	private const float MinCooldownSeconds = 0f;
 	private const float DefaultMusicCooldownMinSeconds = 10.0f;
 	private const float DefaultMusicCooldownMaxSeconds = 25.0f;
+	private const float DefaultFishNinjaCooldownMinSeconds = 5.0f;
+	private const float DefaultFishNinjaCooldownMaxSeconds = 12.0f;
 	private const float MinFadeSeconds = 0f;
 	private const float DefaultAmbienceFadeSeconds = 1.5f;
+	private const float DefaultSeagullMinIntervalSeconds = 6.0f;
+	private const float DefaultSeagullMaxIntervalSeconds = 15.0f;
+	private const float MinSeagullIntervalSeconds = 0.1f;
+	private const float DefaultMissedSplashMinPitch = 0.9f;
+	private const float DefaultMissedSplashMaxPitch = 1.15f;
+	private const float MinPitchScale = 0.01f;
 
 	// Assigned in the Inspector. Leave a slot empty for no sound.
 	[ExportGroup("Sound Effects")]
@@ -82,6 +99,8 @@ public partial class AudioManager : Node
 	[Export] private AudioStream pauseOpenSound;
 	[Export] private AudioStream pauseCloseSound;
 	[Export] private AudioStream pointsTickSound;
+	[Export] private AudioStream calibratingSound;
+	[Export] private AudioStream calibrationCompleteSound;
 	[Export] private AudioStream castSound;
 	[Export] private AudioStream cannotCastSound;
 	[Export] private AudioStream bobberSplashSound;
@@ -91,9 +110,17 @@ public partial class AudioManager : Node
 	[Export] private AudioStream caughtFishJingleSound;
 	[Export] private AudioStream newFishSound;
 	[Export] private AudioStream fishEscapeSound;
-	[Export] private AudioStream sliceSound;
+	[Export] private AudioStream levelUpSound;
+	[Export] private AudioStream cuttingNoiseSound;
+	[Export] private AudioStream comboBubbleSound;
+	[Export] private AudioStream comboLostSound;
+	[Export] private AudioStream rampUpSound;
+	// Assign Bad Cut.wav here
 	[Export] private AudioStream lifeLostSound;
 	[Export] private AudioStream gameOverSound;
+	// Assign Water Splash 1 - Retro.wav and Water Splash 2 - Retro.wav here for Fish Ninja missed fish
+	[Export] private AudioStream missedFishSplash1Sound;
+	[Export] private AudioStream missedFishSplash2Sound;
 
 	[ExportSubgroup("Volume Offsets (dB)")]
 	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float menuHoverVolumeDb = DefaultVolumeDb;
@@ -102,6 +129,8 @@ public partial class AudioManager : Node
 	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float pauseOpenVolumeDb = DefaultVolumeDb;
 	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float pauseCloseVolumeDb = DefaultVolumeDb;
 	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float pointsTickVolumeDb = DefaultVolumeDb;
+	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float calibratingVolumeDb = DefaultVolumeDb;
+	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float calibrationCompleteVolumeDb = DefaultVolumeDb;
 	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float castVolumeDb = DefaultVolumeDb;
 	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float cannotCastVolumeDb = DefaultVolumeDb;
 	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float bobberSplashVolumeDb = DefaultVolumeDb;
@@ -111,24 +140,42 @@ public partial class AudioManager : Node
 	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float caughtFishJingleVolumeDb = DefaultVolumeDb;
 	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float newFishVolumeDb = DefaultVolumeDb;
 	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float fishEscapeVolumeDb = DefaultVolumeDb;
-	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float sliceVolumeDb = DefaultVolumeDb;
+	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float levelUpVolumeDb = DefaultVolumeDb;
+	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float cuttingNoiseVolumeDb = DefaultVolumeDb;
+	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float comboBubbleVolumeDb = DefaultVolumeDb;
+	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float comboLostVolumeDb = DefaultVolumeDb;
+	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float rampUpVolumeDb = DefaultVolumeDb;
 	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float lifeLostVolumeDb = DefaultVolumeDb;
 	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float gameOverVolumeDb = DefaultVolumeDb;
+	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float missedFishSplashVolumeDb = DefaultVolumeDb;
+
+	[ExportSubgroup("Missed Splash Pitch Randomization")]
+	[Export(PropertyHint.Range, PitchRangeHint)] private float missedFishSplashMinPitch = DefaultMissedSplashMinPitch;
+	[Export(PropertyHint.Range, PitchRangeHint)] private float missedFishSplashMaxPitch = DefaultMissedSplashMaxPitch;
 
 	// Leave Loop off in each music file's Import settings so Finished fires and triggers the cooldown
 	[ExportGroup("Music")]
 	[Export] private AudioStream menuTrack;
 	[Export] private AudioStream goneFishingTrack;
-	[Export] private AudioStream fishNinjaTrack;
+	[Export] private AudioStream fishNinjaTrack1;
+	[Export] private AudioStream fishNinjaTrack2;
 	[Export] private float crossfadeSeconds = DefaultCrossfadeSeconds;
 	[Export] private float musicCooldownMinSeconds = DefaultMusicCooldownMinSeconds;
 	[Export] private float musicCooldownMaxSeconds = DefaultMusicCooldownMaxSeconds;
+	[Export] private float fishNinjaCooldownMinSeconds = DefaultFishNinjaCooldownMinSeconds;
+	[Export] private float fishNinjaCooldownMaxSeconds = DefaultFishNinjaCooldownMaxSeconds;
 
 	[ExportGroup("Ambience")]
 	[Export] private AudioStream pondAmbienceTrack;
 	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float pondAmbienceVolumeDb = DefaultVolumeDb;
+	[Export] private AudioStream oceanAmbienceTrack;
+	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float oceanAmbienceVolumeDb = DefaultVolumeDb;
 	[Export] private AudioStream frogCroakSound;
 	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float frogCroakVolumeDb = DefaultVolumeDb;
+	[Export] private AudioStream seagullSound;
+	[Export(PropertyHint.Range, VolumeDbRangeHint)] private float seagullVolumeDb = DefaultVolumeDb;
+	[Export] private float seagullMinIntervalSeconds = DefaultSeagullMinIntervalSeconds;
+	[Export] private float seagullMaxIntervalSeconds = DefaultSeagullMaxIntervalSeconds;
 	[Export] private float ambienceFadeSeconds = DefaultAmbienceFadeSeconds;
 
 	private readonly Dictionary<string, AudioStreamPlayer> sfxPlayers = new Dictionary<string, AudioStreamPlayer>();
@@ -136,14 +183,21 @@ public partial class AudioManager : Node
 	private readonly Dictionary<string, AudioStream> ambienceTracks = new Dictionary<string, AudioStream>();
 	private readonly Dictionary<string, float> ambienceTrackVolumesDb = new Dictionary<string, float>();
 	private readonly Dictionary<string, AudioStreamPlayer> ambienceSfxPlayers = new Dictionary<string, AudioStreamPlayer>();
+	private readonly List<AudioStreamPlayer> missedSplashPlayers = new List<AudioStreamPlayer>();
 	// Two music players, so one track can fade out while the next one fades in
 	private AudioStreamPlayer musicA;
 	private AudioStreamPlayer musicB;
 	private AudioStreamPlayer currentMusic;
 	private AudioStreamPlayer ambiencePlayer;
+	private AudioStreamPlayer oceanAmbiencePlayer;
+	private Timer seagullTimer;
 	private string currentTrack = "";
 	private string gapAmbienceTrack = "";
 	private bool gapAmbienceActive;
+	private bool oceanAmbienceActive;
+	private bool seagullTimerActive;
+	private int fishNinjaTrackIndex;
+	private int nextMissedSplashPlayerIndex;
 	private Tween crossfade;
 	private Tween musicCooldownTween;
 	private Tween ambienceFadeTween;
@@ -168,6 +222,8 @@ public partial class AudioManager : Node
 		AddSfx(PauseOpen, pauseOpenSound, pauseOpenVolumeDb);
 		AddSfx(PauseClose, pauseCloseSound, pauseCloseVolumeDb);
 		AddSfx(PointsTick, pointsTickSound, pointsTickVolumeDb);
+		AddSfx(Calibrating, calibratingSound, calibratingVolumeDb);
+		AddSfx(CalibrationComplete, calibrationCompleteSound, calibrationCompleteVolumeDb);
 		AddSfx(Cast, castSound, castVolumeDb);
 		AddSfx(CannotCast, cannotCastSound, cannotCastVolumeDb);
 		AddSfx(BobberSplash, bobberSplashSound, bobberSplashVolumeDb);
@@ -177,13 +233,17 @@ public partial class AudioManager : Node
 		AddSfx(CaughtFishJingle, caughtFishJingleSound, caughtFishJingleVolumeDb);
 		AddSfx(NewFish, newFishSound, newFishVolumeDb);
 		AddSfx(FishEscape, fishEscapeSound, fishEscapeVolumeDb);
-		AddSfx(Slice, sliceSound, sliceVolumeDb);
+		AddSfx(LevelUp, levelUpSound, levelUpVolumeDb, ProcessModeEnum.Always);
+		AddSfx(CuttingNoise, cuttingNoiseSound, cuttingNoiseVolumeDb);
+		AddSfx(ComboBubble, comboBubbleSound, comboBubbleVolumeDb);
+		AddSfx(ComboLost, comboLostSound, comboLostVolumeDb);
+		AddSfx(RampUp, rampUpSound, rampUpVolumeDb);
 		AddSfx(LifeLost, lifeLostSound, lifeLostVolumeDb);
 		AddSfx(GameOver, gameOverSound, gameOverVolumeDb);
+		InitMissedSplashPlayers();
 
 		musicTracks[MenuMusic] = menuTrack;
 		musicTracks[GoneFishingMusic] = goneFishingTrack;
-		musicTracks[FishNinjaMusic] = fishNinjaTrack;
 		musicA = AddMusicPlayer("MusicA");
 		musicB = AddMusicPlayer("MusicB");
 		currentMusic = musicA;
@@ -191,7 +251,16 @@ public partial class AudioManager : Node
 		ambienceTracks[PondAmbience] = pondAmbienceTrack;
 		ambienceTrackVolumesDb[PondAmbience] = pondAmbienceVolumeDb;
 		ambiencePlayer = AddAmbiencePlayer("AmbiencePlayer");
+		oceanAmbiencePlayer = AddOceanAmbiencePlayer();
 		AddAmbienceSfx(FrogCroak, frogCroakSound, frogCroakVolumeDb);
+		AddAmbienceSfx(Seagull, seagullSound, seagullVolumeDb);
+		seagullTimer = new Timer {
+			Name = "SeagullTimer",
+			OneShot = true,
+			ProcessMode = ProcessModeEnum.Pausable,
+		};
+		seagullTimer.Timeout += OnSeagullTimerTimeout;
+		AddChild(seagullTimer);
 
 		// The player's saved volumes from the settings screen
 		VolumeSettings.ApplySaved();
@@ -248,10 +317,63 @@ public partial class AudioManager : Node
 		FadeOutGapAmbience();
 	}
 
+	// Plays a 50/50 random pick between missedFishSplash1Sound and missedFishSplash2Sound with inspector-configured pitch randomization.
+	public void PlayMissedFishSplash()
+	{
+		AudioStream chosenStream = PickMissedSplashStream();
+		if (chosenStream == null || missedSplashPlayers.Count == 0) {
+			return;
+		}
+
+		float minPitch = Mathf.Max(MinPitchScale, Mathf.Min(missedFishSplashMinPitch, missedFishSplashMaxPitch));
+		float maxPitch = Mathf.Max(minPitch, Mathf.Max(missedFishSplashMinPitch, missedFishSplashMaxPitch));
+		float pitch = (float)GD.RandRange(minPitch, maxPitch);
+
+		AudioStreamPlayer player = missedSplashPlayers[nextMissedSplashPlayerIndex];
+		nextMissedSplashPlayerIndex = (nextMissedSplashPlayerIndex + 1) % missedSplashPlayers.Count;
+		player.Stream = chosenStream;
+		player.PitchScale = pitch;
+		player.VolumeDb = missedFishSplashVolumeDb;
+		player.Play();
+	}
+
+	// Starts Fish Ninja's alternating music, continuous ocean ambience loop, and intermittent seagull timer.
+	public void StartFishNinjaAudio()
+	{
+		PlayMusic(FishNinjaMusic);
+		StartOceanAmbience();
+		StartSeagullTimer();
+	}
+
+	// Cleanly stops Fish Ninja's music cooldown, ocean loop, and seagull timer when leaving the scene.
+	public void StopFishNinjaAudio()
+	{
+		if (currentTrack == FishNinjaMusic) {
+			currentTrack = "";
+		}
+		musicCooldownTween?.Kill();
+		oceanAmbienceActive = false;
+		oceanAmbiencePlayer?.Stop();
+		seagullTimerActive = false;
+		seagullTimer?.Stop();
+		if (ambienceSfxPlayers.TryGetValue(Seagull, out AudioStreamPlayer seagullPlayer)) {
+			seagullPlayer.Stop();
+		}
+	}
+
 	// Crossfades from the current music to one of the track names above. Call it from a scene's _Ready.
 	// Asking for the track that's already playing keeps it going, and an empty slot just fades the music out.
 	public void PlayMusic(string track)
 	{
+		if (track == FishNinjaMusic) {
+			if (currentTrack == FishNinjaMusic) {
+				return;
+			}
+			currentTrack = FishNinjaMusic;
+			CrossfadeToStream(PickInitialFishNinjaTrack());
+			return;
+		}
+
 		if (!musicTracks.TryGetValue(track, out AudioStream stream)) {
 			GD.PushError($"AudioManager: there's no music track called '{track}'");
 			return;
@@ -260,7 +382,11 @@ public partial class AudioManager : Node
 			return;
 		}
 		currentTrack = track;
+		CrossfadeToStream(stream);
+	}
 
+	private void CrossfadeToStream(AudioStream stream)
+	{
 		AudioStreamPlayer fadingOut = currentMusic;
 		currentMusic = currentMusic == musicA ? musicB : musicA;
 
@@ -279,7 +405,11 @@ public partial class AudioManager : Node
 		crossfade.Chain().TweenCallback(Callable.From(fadingOut.Stop));
 	}
 
-	private void AddSfx(string name, AudioStream stream, float volumeDb = DefaultVolumeDb)
+	private void AddSfx(
+		string name,
+		AudioStream stream,
+		float volumeDb = DefaultVolumeDb,
+		ProcessModeEnum processMode = ProcessModeEnum.Inherit)
 	{
 		AudioStreamPlayer player = new AudioStreamPlayer {
 			Name = name,
@@ -287,9 +417,46 @@ public partial class AudioManager : Node
 			Bus = SfxBus,
 			VolumeDb = volumeDb,
 			MaxPolyphony = VoicesPerSound,
+			ProcessMode = processMode,
 		};
 		AddChild(player);
 		sfxPlayers[name] = player;
+	}
+
+	private void InitMissedSplashPlayers()
+	{
+		for (int i = 0; i < VoicesPerSound; i++) {
+			AudioStreamPlayer player = new AudioStreamPlayer {
+				Name = $"MissedFishSplash{i}",
+				Bus = SfxBus,
+				VolumeDb = missedFishSplashVolumeDb,
+			};
+			AddChild(player);
+			missedSplashPlayers.Add(player);
+		}
+	}
+
+	private AudioStream PickMissedSplashStream()
+	{
+		if (missedFishSplash1Sound != null && missedFishSplash2Sound != null) {
+			return GD.Randf() < 0.5f ? missedFishSplash1Sound : missedFishSplash2Sound;
+		}
+		return missedFishSplash1Sound ?? missedFishSplash2Sound;
+	}
+
+	private AudioStream PickInitialFishNinjaTrack()
+	{
+		if (fishNinjaTrack1 != null && fishNinjaTrack2 != null) {
+			fishNinjaTrackIndex = GD.Randf() < 0.5f ? 0 : 1;
+			return GetFishNinjaTrack(fishNinjaTrackIndex);
+		}
+		fishNinjaTrackIndex = fishNinjaTrack1 != null ? 0 : 1;
+		return GetFishNinjaTrack(fishNinjaTrackIndex);
+	}
+
+	private AudioStream GetFishNinjaTrack(int index)
+	{
+		return index == 0 ? fishNinjaTrack1 : fishNinjaTrack2;
 	}
 
 	private AudioStreamPlayer AddMusicPlayer(string name)
@@ -300,26 +467,121 @@ public partial class AudioManager : Node
 			// This manager keeps running while paused so menu sounds still play, but the music pauses
 			ProcessMode = ProcessModeEnum.Pausable,
 		};
-		// Waits a random cooldown before replaying the track
+		// Waits a random cooldown before replaying or alternating tracks
 		player.Finished += () => {
+			if (player != currentMusic || player.Stream == null) {
+				return;
+			}
+			if (currentTrack == FishNinjaMusic) {
+				StartFishNinjaMusicCooldown(player);
+				return;
+			}
+
+			FadeInGapAmbience();
+			StartMusicCooldown(player, musicCooldownMinSeconds, musicCooldownMaxSeconds, () => {
+				FadeOutGapAmbience();
+				player.Play();
+			});
+		};
+		AddChild(player);
+		return player;
+	}
+
+	private void StartFishNinjaMusicCooldown(AudioStreamPlayer player)
+	{
+		StartMusicCooldown(player, fishNinjaCooldownMinSeconds, fishNinjaCooldownMaxSeconds, () => {
+			if (currentTrack != FishNinjaMusic) {
+				return;
+			}
+			int nextIndex = 1 - fishNinjaTrackIndex;
+			AudioStream nextStream = GetFishNinjaTrack(nextIndex);
+			if (nextStream != null) {
+				fishNinjaTrackIndex = nextIndex;
+				player.Stream = nextStream;
+			}
+			if (player.Stream != null) {
+				player.VolumeLinear = FullLinearVolume;
+				player.Play();
+			}
+		});
+	}
+
+	private void StartMusicCooldown(
+		AudioStreamPlayer player,
+		float configuredMin,
+		float configuredMax,
+		System.Action onCooldownFinished)
+	{
+		musicCooldownTween?.Kill();
+		float minDelay = Mathf.Max(MinCooldownSeconds, configuredMin);
+		float maxDelay = Mathf.Max(minDelay, configuredMax);
+		float delay = (float)GD.RandRange(minDelay, maxDelay);
+		musicCooldownTween = CreateTween().SetPauseMode(Tween.TweenPauseMode.Stop);
+		musicCooldownTween.TweenInterval(delay);
+		musicCooldownTween.TweenCallback(Callable.From(() => {
 			if (player == currentMusic && player.Stream != null) {
-				FadeInGapAmbience();
-				musicCooldownTween?.Kill();
-				float minDelay = Mathf.Max(MinCooldownSeconds, musicCooldownMinSeconds);
-				float maxDelay = Mathf.Max(minDelay, musicCooldownMaxSeconds);
-				float delay = (float)GD.RandRange(minDelay, maxDelay);
-				musicCooldownTween = CreateTween().SetPauseMode(Tween.TweenPauseMode.Stop);
-				musicCooldownTween.TweenInterval(delay);
-				musicCooldownTween.TweenCallback(Callable.From(() => {
-					if (player == currentMusic && player.Stream != null) {
-						FadeOutGapAmbience();
-						player.Play();
-					}
-				}));
+				onCooldownFinished();
+			}
+		}));
+	}
+
+	private AudioStreamPlayer AddOceanAmbiencePlayer()
+	{
+		AudioStreamPlayer player = new AudioStreamPlayer {
+			Name = "OceanAmbiencePlayer",
+			Stream = oceanAmbienceTrack,
+			Bus = AmbienceBus,
+			VolumeDb = oceanAmbienceVolumeDb,
+			ProcessMode = ProcessModeEnum.Pausable,
+		};
+		player.Finished += () => {
+			if (oceanAmbienceActive && player.Stream != null) {
+				player.Play();
 			}
 		};
 		AddChild(player);
 		return player;
+	}
+
+	private void StartOceanAmbience()
+	{
+		oceanAmbienceActive = true;
+		if (oceanAmbiencePlayer == null) {
+			return;
+		}
+		oceanAmbiencePlayer.Stream = oceanAmbienceTrack;
+		oceanAmbiencePlayer.VolumeDb = oceanAmbienceVolumeDb;
+		if (oceanAmbiencePlayer.Stream != null && !oceanAmbiencePlayer.Playing) {
+			oceanAmbiencePlayer.Play();
+		}
+	}
+
+	private void StartSeagullTimer()
+	{
+		seagullTimerActive = true;
+		ScheduleNextSeagull();
+	}
+
+	private void ScheduleNextSeagull()
+	{
+		if (!seagullTimerActive || seagullTimer == null) {
+			return;
+		}
+		if (!ambienceSfxPlayers.TryGetValue(Seagull, out AudioStreamPlayer player) || player.Stream == null) {
+			return;
+		}
+		float minInterval = Mathf.Max(MinSeagullIntervalSeconds, seagullMinIntervalSeconds);
+		float maxInterval = Mathf.Max(minInterval, seagullMaxIntervalSeconds);
+		seagullTimer.Start(GD.RandRange(minInterval, maxInterval));
+	}
+
+	private void OnSeagullTimerTimeout()
+	{
+		if (!seagullTimerActive) {
+			return;
+		}
+		PlayAmbienceSFX(Seagull);
+		ScheduleNextSeagull();
 	}
 
 	//All this is just so our ambience mixes in well with the music without playing over it.
