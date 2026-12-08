@@ -2,12 +2,13 @@ using Godot;
 
 // The Fish Ninja minigame: the background, the FishLauncher throwing waves of fish,
 // and NinjaDifficulty ramping them up as the HUD score climbs. Cutting and lives come in later tasks.
-// Esc goes back to the title screen until the pause menu's Back to Home button is hooked up.
+// Esc and the pause menu's Quit Minigame ask before leaving (see PauseMenu), and leaving saves the score.
 public partial class FishNinja : Control
 {
 	private const int StartingLives = 3;
 	private int lives = StartingLives;
 	private bool gameOver = false;
+	private bool scoreSaved = false;
 	private const float GameOverDelay = 2.0f;
 	private Label gameOverLabel;
 	private Label incorrectSliceLabel;
@@ -101,9 +102,10 @@ public partial class FishNinja : Control
 
 		GD.Print("Game Over");
 
-		SaveManager.Instance?.SubmitScore(SceneManager.FishNinjaId, gameHud.GetScore(), (float)gameHud.GetElapsedTime());
+		SaveScore();
 
-		await ToSignal(GetTree().CreateTimer(GameOverDelay), SceneTreeTimer.SignalName.Timeout);
+		// The delay waits while the game is paused, so the scene can't change under the pause menu or leave box
+		await ToSignal(GetTree().CreateTimer(GameOverDelay, false), SceneTreeTimer.SignalName.Timeout);
 
 		if (IsInsideTree())
         {
@@ -111,11 +113,14 @@ public partial class FishNinja : Control
         }
     }
 
-	public override void _UnhandledInput(InputEvent @event)
+	// Saves the run's score and time to the Fish Ninja high score list, once per run.
+	// Called on game over, and by the pause menu when the player leaves early.
+	public void SaveScore()
 	{
-		if (@event.IsActionPressed("back")) {
-			GetViewport().SetInputAsHandled();
-			SceneManager.Instance.ChangeScene(SceneManager.MainMenu);
+		if (scoreSaved || gameHud == null) {
+			return;
 		}
+		scoreSaved = true;
+		SaveManager.Instance?.SubmitScore(SceneManager.FishNinjaId, gameHud.GetScore(), (float)gameHud.GetElapsedTime());
 	}
 }
