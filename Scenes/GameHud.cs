@@ -20,6 +20,9 @@ public partial class GameHud : Control
 	[Export]
 	public Label HighScoreValue { get; set; } = null!;
 
+	[Export]
+	public Label LivesValue { get; set; } = null!;
+
 	private const int MinScore = 0;
 	private const int SecondsPerMinute = 60;
 	private const int InitialDisplayedSecond = -1;
@@ -27,6 +30,7 @@ public partial class GameHud : Control
 
 	private double _elapsedTime = 0.0;
 	private int _currentScore = MinScore;
+	private int _lives = 3;
 
 	private int _lastDisplayedSecond = InitialDisplayedSecond;
 	private bool _hasPlayedPointsTick;
@@ -77,9 +81,19 @@ public partial class GameHud : Control
 	{
 		return _elapsedTime;
 	}
+	public void SetLives(int lives)
+	{
+		_lives = Mathf.Max(0, lives);
+		LivesValue.Text = _lives.ToString();
+	}
+
+	public int GetLives()
+	{
+		return _lives;
+	}
 
 	private void UpdateTimerDisplay()
-{
+	{
 	int totalSeconds = (int)_elapsedTime;
 
 	if (totalSeconds == _lastDisplayedSecond)
@@ -89,8 +103,8 @@ public partial class GameHud : Control
 
 	_lastDisplayedSecond = totalSeconds;
 
-		int minutes = totalSeconds / SecondsPerMinute;
-		int seconds = totalSeconds % SecondsPerMinute;
+	int minutes = totalSeconds / SecondsPerMinute;
+	int seconds = totalSeconds % SecondsPerMinute;
 
 	TimeValue.Text = $"{minutes:00}:{seconds:00}";
 }

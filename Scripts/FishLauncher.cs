@@ -203,11 +203,20 @@ public partial class FishLauncher : Node
 		}
 		return rarityWeights[rarity];
 	}
+	public void StopGame()
+    {
+        SetProcess(false);
+
+		foreach (NinjaFish fish in inFlight)
+        {
+            fish.SetProcess(false);
+        }
+    }
 	// Called when a fish falls off the bottom of the screen. If it was meant to be cut, fires FishMissed with its data.
 	private void OnFishFellOffScreen(NinjaFish fish)
 	{
-		if (fish.ShouldCut) {
-			AudioManager.Instance?.PlaySFX(AudioManager.LifeLost);
+		if (fish.ShouldCut)
+		{
 			EmitSignal(SignalName.FishMissed, fish.Data);
 		}
 	}

@@ -469,7 +469,7 @@ corner_radius_top_right = 20
 corner_radius_bottom_right = 20
 corner_radius_bottom_left = 20
 
-[node name="MainMenu" type="Control" unique_id=2077510560 node_paths=PackedStringArray("goneFishingButton", "fishNinjaButton", "highScoresButton", "quitButton", "quitBox", "quitYesButton", "quitNoButton", "menuCrosshairButtons", "settingsButton")]
+[node name="MainMenu" type="Control" unique_id=2077510560 node_paths=PackedStringArray("goneFishingButton", "fishNinjaButton", "highScoresButton", "fishCollectionButton", "quitButton", "quitBox", "quitYesButton", "quitNoButton", "menuCrosshairButtons", "settingsButton")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -481,6 +481,7 @@ script = ExtResource("5_menu")
 goneFishingButton = NodePath("GoneFishingButton")
 fishNinjaButton = NodePath("FishNinjaButton")
 highScoresButton = NodePath("HighScoresButton")
+fishCollectionButton = NodePath("FishCollectionButton")
 quitButton = NodePath("QuitButton")
 quitBox = NodePath("QuitBox")
 quitYesButton = NodePath("QuitBox/Panel/Buttons/YesButton")
@@ -624,9 +625,9 @@ metadata/_edit_use_anchors_ = true
 
 [node name="HighScoresButton" type="Button" parent="." unique_id=1514951837]
 layout_mode = 0
-offset_left = 760.0
+offset_left = 500.0
 offset_top = 870.0
-offset_right = 1160.0
+offset_right = 940.0
 offset_bottom = 990.0
 focus_mode = 0
 theme_override_font_sizes/font_size = 50
@@ -656,6 +657,20 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_ut64v")
 text = "Settings"
 script = ExtResource("6_xim88")
 
+[node name="FishCollectionButton" type="Button" parent="."]
+layout_mode = 0
+offset_left = 980.0
+offset_top = 870.0
+offset_right = 1420.0
+offset_bottom = 990.0
+focus_mode = 0
+theme_override_font_sizes/font_size = 50
+theme_override_styles/normal = SubResource("StyleBoxFlat_ut64v")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_ut64v")
+theme_override_styles/hover = SubResource("StyleBoxFlat_cmrfp")
+theme_override_styles/focus = SubResource("StyleBoxFlat_ut64v")
+text = "Fish Collection"
+script = ExtResource("6_xim88")
 [node name="QuitButton" type="Button" parent="." unique_id=934145632]
 layout_mode = 1
 anchors_preset = 3
