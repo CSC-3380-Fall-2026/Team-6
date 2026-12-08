@@ -362,17 +362,9 @@ public partial class CatchFeedback: Control
     // fish picture
     private static TextureRect MakeIcon(FishData fish, int size, Color tint)
     {
-        Texture2D sheet = fish.GoneFishingSprite;
-        Texture2D picture = sheet;
-        if (sheet != null)
-        {
-            int frameSize = sheet.GetHeight();
-            picture = new AtlasTexture { Atlas = sheet, Region = new Rect2(0, 0, frameSize, frameSize) };
-        }
-
         return new TextureRect
         {
-            Texture = picture,
+            Texture = fish.GoneFishingIcon,
             CustomMinimumSize = Vector2.One * size,
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
