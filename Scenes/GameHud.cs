@@ -4,6 +4,10 @@ using System.Collections.Generic;
 
 public partial class GameHud : Control
 {
+	// Fired whenever the score changes, so things like the Fish Ninja difficulty ramp don't have to check every frame
+	[Signal]
+	public delegate void ScoreChangedEventHandler(int score);
+
 	[Export]
 	public string GameId { get; set; } = "";
 
@@ -60,6 +64,7 @@ public partial class GameHud : Control
 		{
 			TryPlayPointsTick();
 		}
+		EmitSignal(SignalName.ScoreChanged, _currentScore);
 	}
 
 	public void AddScore(int points)

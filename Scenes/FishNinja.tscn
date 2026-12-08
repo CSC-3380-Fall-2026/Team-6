@@ -8,6 +8,7 @@
 [ext_resource type="Script" uid="uid://ccakkq2m715tr" path="res://Scripts/Managers/SliceDetector.cs" id="7_558bx"]
 [ext_resource type="Script" uid="uid://dquj2ic2fivvk" path="res://Scripts/Components/CursorSkin.cs" id="8_8jow3"]
 [ext_resource type="Script" uid="uid://braucpqwav8dg" path="res://Scripts/ComboManager.cs" id="8_combo"]
+[ext_resource type="Script" uid="uid://cuusqm5jsc3l0" path="res://Scripts/NinjaDifficulty.cs" id="9_difficulty"]
 [ext_resource type="Texture2D" uid="uid://bfx76bl2q7q52" path="res://Assets/knifeRight.png" id="9_slbli"]
 
 [sub_resource type="Gradient" id="Gradient_sky"]
@@ -133,6 +134,25 @@ label_settings = SubResource("LabelSettings_hlhnc")
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="RampBanner" type="Label" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 200.0
+offset_bottom = 360.0
+grow_horizontal = 2
+theme_override_constants/outline_size = 15
+theme_override_font_sizes/font_size = 100
+text = "Ramp up!"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="NinjaDifficulty" type="Node" parent="." node_paths=PackedStringArray("launcher", "hud", "banner")]
+script = ExtResource("9_difficulty")
+launcher = NodePath("../FishLauncher")
+hud = NodePath("../GameHud")
+banner = NodePath("../RampBanner")
 [node name="GameOverLabel" type="Label" parent="."]
 visible = false
 layout_mode = 1
