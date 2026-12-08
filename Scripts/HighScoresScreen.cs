@@ -148,6 +148,6 @@ public partial class HighScoresScreen : Control
 	// Returns to whichever screen opened this one
 	private void GoBack()
 	{
-		SceneManager.Instance.ChangeScene(SceneManager.Instance.PreviousScene);
+		SceneManager.Instance.ChangeScene(SceneManager.MainMenu);
 	}
 }
