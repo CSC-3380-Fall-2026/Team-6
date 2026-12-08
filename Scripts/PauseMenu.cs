@@ -1,7 +1,6 @@
 using Godot;
 
 // Runs the pause menu (MenuOverlay): the pause key (P) opens and closes it, X and Esc close it,
-// and Recalibrate Remote opens the calibration screen on top. Loaded as the PauseMenu autoload
 // so one copy covers both minigames, but P only opens it while one of them is the current scene.
 public partial class PauseMenu : Node
 {
@@ -15,10 +14,16 @@ public partial class PauseMenu : Node
 	[Export] private Button homeButton;
 	[Export] private Button restartButton;
 	[Export] private PackedScene calibrationScene;
+	[Export] private Button settingsButton;
+	[Export] private PackedScene settingsScene;
 
 	private CalibrationScreen calibration;
+	private SettingsScreen settings;
 
 	public bool IsOpen => menuLayer != null && menuLayer.Visible;
+
+	// The calibration or settings screen handles its own input while it's open
+	private bool ScreenOnTop => calibration != null || settings != null;
 
 	public override void _Ready()
 	{
@@ -47,12 +52,15 @@ public partial class PauseMenu : Node
 		{
 			restartButton.Pressed += Restart;
 		}
-		
+		if (settingsButton != null && settingsScene != null) {
+			settingsButton.Pressed += OpenSettings;
+		}
+
 	}
 
 	private void OnWiimotePlusPressed()
 	{
-		if (menuLayer == null || calibration != null)
+		if (menuLayer == null || ScreenOnTop)
 		{
 			return;
 		}
@@ -68,7 +76,7 @@ public partial class PauseMenu : Node
 	//Redundant option to give the option for users to use 'B' to close the pause menu.
 	private void OnWiimoteBPressed()
 	{
-		if (menuLayer == null || calibration != null)
+		if (menuLayer == null || ScreenOnTop)
 		{
 			return;
 		}
@@ -81,8 +89,7 @@ public partial class PauseMenu : Node
 
 	public override void _UnhandledInput(InputEvent @event)
 	{
-		// The calibration screen handles its own input while it's open
-		if (menuLayer == null || calibration != null) {
+		if (menuLayer == null || ScreenOnTop) {
 			return;
 		}
 
@@ -159,6 +166,22 @@ public partial class PauseMenu : Node
 	{
 		calibration.QueueFree();
 		calibration = null;
+		menuLayer.Visible = true;
+	}
+
+	// The game stays paused underneath
+	private void OpenSettings()
+	{
+		menuLayer.Visible = false;
+		settings = settingsScene.Instantiate<SettingsScreen>();
+		settings.Finished += OnSettingsFinished;
+		AddChild(settings);
+	}
+
+	private void OnSettingsFinished()
+	{
+		settings.QueueFree();
+		settings = null;
 		menuLayer.Visible = true;
 	}
 }
