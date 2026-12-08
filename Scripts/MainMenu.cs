@@ -12,12 +12,18 @@ public partial class MainMenu : Control
 	[Export] private Button goneFishingButton;
 	[Export] private Button fishNinjaButton;
 	[Export] private Button highScoresButton;
+	[Export] private Button fishCollectionButton;
 	[Export] private Button quitButton;
 	// New Close game stuff
 	[Export] private Control quitBox;
 	[Export] private Button quitYesButton;
 	[Export] private Button quitNoButton;
 	[Export] private CrosshairButtons menuCrosshairButtons;
+	// Opens the settings screen on top of the menu
+	[Export] private Button settingsButton;
+	[Export] private PackedScene settingsScene;
+
+	private SettingsScreen settings;
 
 	private WiimoteManager wiimote;
 	private CalibrationPrompt calibrationPrompt;
@@ -27,7 +33,7 @@ public partial class MainMenu : Control
 	{
 		AudioManager.Instance?.PlayMusic(AudioManager.MenuMusic);
 
-		if (goneFishingButton == null || fishNinjaButton == null || highScoresButton == null) {
+		if (goneFishingButton == null || fishNinjaButton == null || highScoresButton == null || fishCollectionButton == null) {
 			GD.PushError("MainMenu: assign the menu buttons in the Inspector");
 			return;
 		}
@@ -35,6 +41,7 @@ public partial class MainMenu : Control
 		goneFishingButton.Pressed += OnGoneFishingPressed;
 		fishNinjaButton.Pressed += OnFishNinjaPressed;
 		highScoresButton.Pressed += OnHighScoresPressed;
+		fishCollectionButton.Pressed += OnFishCollectionPressed;
 	// Error checking for the quit box and buttons
 		if (quitButton == null || quitBox == null || quitYesButton == null || quitNoButton == null || menuCrosshairButtons == null) {
 			GD.PushError("MainMenu: assign the quit button, quit box, its Yes and No buttons and the menu's CrosshairButtons in the Inspector");
@@ -48,15 +55,24 @@ public partial class MainMenu : Control
 
 		wiimote = GetTree().Root.GetNodeOrNull<WiimoteManager>("WiimoteManager");
 		TryPromptCalibration();
+
+		if (settingsButton == null || settingsScene == null)
+		{
+			GD.PushError("MainMenu: assign the settings button and settings scene in the Inspector");
+			return;
+		}
+		settingsButton.Pressed += OpenSettings;
 	}
 
 	public override void _ExitTree()
 	{
-		if (calibrationPrompt != null) {
+		if (calibrationPrompt != null)
+		{
 			calibrationPrompt.CalibrateRequested -= OnCalibrationRequested;
 			calibrationPrompt.Dismissed -= OnCalibrationPromptDismissed;
 		}
-		if (calibrationScreen != null) {
+		if (calibrationScreen != null)
+		{
 			calibrationScreen.Finished -= OnCalibrationFinished;
 		}
 	}
@@ -94,6 +110,11 @@ public partial class MainMenu : Control
 	{
 		SceneManager.Instance.ChangeScene(SceneManager.HighScoresScreen);
 	}
+
+	private void OnFishCollectionPressed()
+	{
+		SceneManager.Instance.ChangeScene(SceneManager.FishCollectionScreen);
+	}
 	
 	private void OpenQuitBox()
 	{
@@ -105,6 +126,26 @@ public partial class MainMenu : Control
 	{
 		quitBox.Visible = false;
 		// Turned back on at the end of the frame so the click that pressed no can't also press a menu button behind it
+		Callable.From(() => { menuCrosshairButtons.ProcessMode = ProcessModeEnum.Inherit; }).CallDeferred();
+	}
+
+	// The menu buttons behind the settings screen are switched off until it closes, like with the quit box
+	private void OpenSettings()
+	{
+		if (settings != null) {
+			return;
+		}
+		settings = settingsScene.Instantiate<SettingsScreen>();
+		settings.Finished += CloseSettings;
+		AddChild(settings);
+		menuCrosshairButtons.ProcessMode = ProcessModeEnum.Disabled;
+	}
+
+	private void CloseSettings()
+	{
+		settings.QueueFree();
+		settings = null;
+		// Turned back on at the end of the frame so the click that pressed Back can't also press a menu button behind it
 		Callable.From(() => { menuCrosshairButtons.ProcessMode = ProcessModeEnum.Inherit; }).CallDeferred();
 	}
 

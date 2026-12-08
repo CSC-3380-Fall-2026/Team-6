@@ -2,11 +2,14 @@
 
 [ext_resource type="Script" uid="uid://cas1xf62bk7bh" path="res://Scripts/FishNinja.cs" id="1_ninja"]
 [ext_resource type="Script" uid="uid://djhqdojdh4ev3" path="res://Scripts/FishLauncher.cs" id="2_launcher"]
-[ext_resource type="PackedScene" path="res://Scenes/NinjaFish.tscn" id="3_fish"]
-[ext_resource type="Texture2D" uid="uid://jdxc523lage2" path="res://Assets/water.png" id="4_water"]
+[ext_resource type="PackedScene" uid="uid://b8ea7alxgegcy" path="res://Scenes/NinjaFish.tscn" id="3_fish"]
+[ext_resource type="Texture2D" uid="uid://jdxc523lage2" path="res://Assets/Pond/water.png" id="4_water"]
 [ext_resource type="PackedScene" uid="uid://4mydybhdhrux" path="res://Scenes/GameHud.tscn" id="6_py7x7"]
 [ext_resource type="Script" uid="uid://ccakkq2m715tr" path="res://Scripts/Managers/SliceDetector.cs" id="7_558bx"]
+[ext_resource type="Script" uid="uid://dquj2ic2fivvk" path="res://Scripts/Components/CursorSkin.cs" id="8_8jow3"]
 [ext_resource type="Script" uid="uid://braucpqwav8dg" path="res://Scripts/ComboManager.cs" id="8_combo"]
+[ext_resource type="Script" uid="uid://cuusqm5jsc3l0" path="res://Scripts/NinjaDifficulty.cs" id="9_difficulty"]
+[ext_resource type="Texture2D" uid="uid://bfx76bl2q7q52" path="res://Assets/knifeRight.png" id="9_slbli"]
 
 [sub_resource type="Gradient" id="Gradient_sky"]
 colors = PackedColorArray(0.25, 0.55, 0.85, 1, 0.78, 0.91, 0.98, 1)
@@ -39,6 +42,12 @@ font_size = 72
 font_color = Color(1, 0.3529412, 0.3529412, 1)
 outline_size = 12
 outline_color = Color(0.011764706, 0.011764706, 0.011764706, 1)
+
+[sub_resource type="LabelSettings" id="LabelSettings_IncorrectX"]
+font_size = 400
+font_color = Color(1, 0.1, 0.1, 1)
+outline_size = 20
+outline_color = Color(0, 0, 0, 1)
 
 [node name="FishNinja" type="Control" unique_id=1441305576]
 layout_mode = 3
@@ -124,3 +133,53 @@ text = "Combo Lost"
 label_settings = SubResource("LabelSettings_hlhnc")
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="RampBanner" type="Label" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 200.0
+offset_bottom = 360.0
+grow_horizontal = 2
+theme_override_constants/outline_size = 15
+theme_override_font_sizes/font_size = 100
+text = "Ramp up!"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="NinjaDifficulty" type="Node" parent="." node_paths=PackedStringArray("launcher", "hud", "banner")]
+script = ExtResource("9_difficulty")
+launcher = NodePath("../FishLauncher")
+hud = NodePath("../GameHud")
+banner = NodePath("../RampBanner")
+[node name="GameOverLabel" type="Label" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "GAME OVER"
+label_settings = SubResource("LabelSettings_hlhnc")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="IncorrectSliceLabel" type="Label" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "X"
+label_settings = SubResource("LabelSettings_IncorrectX")
+horizontal_alignment = 1
+vertical_alignment = 1
+[node name="CursorSkin" type="Node" parent="." unique_id=1719527820]
+script = ExtResource("8_8jow3")
+_picture = ExtResource("9_slbli")
+_scale = 4.0
+_hotspot = Vector2(16, 0)

@@ -43,6 +43,7 @@
 [ext_resource type="PackedScene" uid="uid://c7ueqxy66ict4" path="res://Scenes/PondBush.tscn" id="34_oum5a"]
 [ext_resource type="PackedScene" uid="uid://dkmfkqtkxbn3y" path="res://Scenes/PondButterfly.tscn" id="36_cnqsx"]
 [ext_resource type="PackedScene" uid="uid://bpcniam574qof" path="res://Scenes/PondFrog.tscn" id="43_e1ifn"]
+[ext_resource type="Script" uid="uid://d1eqqy2msys8o" path="res://Scripts/CatchCounter.cs" id="44_catch"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ut64v"]
 content_margin_left = 28.0
@@ -263,7 +264,7 @@ anchor_right = 1.0
 offset_left = -292.0
 offset_top = 24.0
 offset_right = -24.0
-offset_bottom = 118.0
+offset_bottom = 194.0
 grow_horizontal = 0
 theme_override_constants/separation = 8
 metadata/_edit_use_anchors_ = true
@@ -281,6 +282,15 @@ layout_mode = 2
 theme_override_styles/background = SubResource("StyleBoxFlat_hlhnc")
 theme_override_styles/fill = SubResource("StyleBoxFlat_nr1gc")
 show_percentage = false
+
+[node name="CatchCounter" type="Label" parent="HUDLayer/LevelInfo" node_paths=PackedStringArray("fishingRod")]
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_ut64v")
+text = "Fish caught: 0"
+label_settings = SubResource("LabelSettings_q8rwo")
+horizontal_alignment = 2
+script = ExtResource("44_catch")
+fishingRod = NodePath("../../../RodPivot")
 
 [node name="CatchFeedback" type="Control" parent="HUDLayer" unique_id=214961855 node_paths=PackedStringArray("_fishingRod")]
 layout_mode = 3
