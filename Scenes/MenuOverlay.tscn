@@ -44,7 +44,7 @@ bg_color = Color(0.7647059, 0.24705882, 0.27058825, 1)
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mvtk4"]
 bg_color = Color(0.6039216, 0.1882353, 0.20784314, 1)
 
-[node name="MenuOverlay" type="Node" unique_id=1468554513 node_paths=PackedStringArray("menuLayer", "recalibrateButton", "closeButton", "homeButton", "restartButton", "settingsButton")]
+[node name="MenuOverlay" type="Node" unique_id=1468554513 node_paths=PackedStringArray("menuLayer", "recalibrateButton", "closeButton", "homeButton", "restartButton", "settingsButton", "leaveLayer", "leaveYesButton", "leaveNoButton")]
 process_mode = 3
 script = ExtResource("1_pause")
 menuLayer = NodePath("MenuOverlay")
@@ -55,6 +55,9 @@ restartButton = NodePath("MenuOverlay/Overlay/MenuPanel/ButtonContainer/RestartB
 calibrationScene = ExtResource("2_calib")
 settingsButton = NodePath("MenuOverlay/Overlay/MenuPanel/ButtonContainer/SettingsButton")
 settingsScene = ExtResource("3_settings")
+leaveLayer = NodePath("LeaveBox")
+leaveYesButton = NodePath("LeaveBox/Overlay/Panel/Buttons/YesButton")
+leaveNoButton = NodePath("LeaveBox/Overlay/Panel/Buttons/NoButton")
 
 [node name="MenuOverlay" type="CanvasLayer" parent="." unique_id=1910394550]
 layer = 100
@@ -181,3 +184,100 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_nr1gc")
 text = "X"
 script = ExtResource("2_mvtk4")
 PlayClickSfx = false
+
+[node name="LeaveBox" type="CanvasLayer" parent="."]
+layer = 100
+visible = false
+
+[node name="Overlay" type="Control" parent="LeaveBox"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="DimBackground" type="ColorRect" parent="LeaveBox/Overlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.11764706)
+
+[node name="Panel" type="Panel" parent="LeaveBox/Overlay"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -350.0
+offset_top = -220.0
+offset_right = 350.0
+offset_bottom = 220.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_ut64v")
+
+[node name="Title" type="Label" parent="LeaveBox/Overlay/Panel"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 50.0
+offset_bottom = 146.0
+grow_horizontal = 2
+theme_override_font_sizes/font_size = 70
+text = "Leave the game?"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="LeaveBox/Overlay/Panel"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 150.0
+offset_bottom = 200.0
+grow_horizontal = 2
+theme_override_font_sizes/font_size = 34
+text = "Your score will be saved."
+horizontal_alignment = 1
+
+[node name="Buttons" type="HBoxContainer" parent="LeaveBox/Overlay/Panel"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -265.0
+offset_top = -170.0
+offset_right = 265.0
+offset_bottom = -80.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 50
+
+[node name="YesButton" type="Button" parent="LeaveBox/Overlay/Panel/Buttons"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 40
+theme_override_styles/normal = SubResource("StyleBoxFlat_hlhnc")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_hlhnc")
+theme_override_styles/hover = SubResource("StyleBoxFlat_1j2q0")
+theme_override_styles/focus = SubResource("StyleBoxFlat_hlhnc")
+text = "Yes"
+script = ExtResource("2_mvtk4")
+
+[node name="NoButton" type="Button" parent="LeaveBox/Overlay/Panel/Buttons"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 40
+theme_override_styles/normal = SubResource("StyleBoxFlat_hlhnc")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_hlhnc")
+theme_override_styles/hover = SubResource("StyleBoxFlat_1j2q0")
+theme_override_styles/focus = SubResource("StyleBoxFlat_hlhnc")
+text = "No"
+script = ExtResource("2_mvtk4")
