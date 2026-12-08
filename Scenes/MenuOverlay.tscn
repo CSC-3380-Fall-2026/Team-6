@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dpt2bfa0cr2qv" path="res://Scripts/PauseMenu.cs" id="1_pause"]
 [ext_resource type="PackedScene" path="res://Scenes/CalibrationScreen.tscn" id="2_calib"]
 [ext_resource type="Script" uid="uid://r1ldeyjrmqgn" path="res://Scripts/Components/HoverButton.cs" id="2_mvtk4"]
+[ext_resource type="PackedScene" uid="uid://c6voea2uh0c13" path="res://Scenes/SettingsScreen.tscn" id="3_settings"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ut64v"]
 bg_color = Color(0.69803923, 0.85490197, 0.89411765, 1)
@@ -43,7 +44,7 @@ bg_color = Color(0.7647059, 0.24705882, 0.27058825, 1)
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mvtk4"]
 bg_color = Color(0.6039216, 0.1882353, 0.20784314, 1)
 
-[node name="MenuOverlay" type="Node" unique_id=1468554513 node_paths=PackedStringArray("menuLayer", "recalibrateButton", "closeButton", "homeButton", "restartButton")]
+[node name="MenuOverlay" type="Node" unique_id=1468554513 node_paths=PackedStringArray("menuLayer", "recalibrateButton", "closeButton", "homeButton", "restartButton", "settingsButton")]
 process_mode = 3
 script = ExtResource("1_pause")
 menuLayer = NodePath("MenuOverlay")
@@ -52,6 +53,8 @@ closeButton = NodePath("MenuOverlay/Overlay/MenuPanel/CloseButton")
 homeButton = NodePath("MenuOverlay/Overlay/MenuPanel/ButtonContainer/HomeButton")
 restartButton = NodePath("MenuOverlay/Overlay/MenuPanel/ButtonContainer/RestartButton")
 calibrationScene = ExtResource("2_calib")
+settingsButton = NodePath("MenuOverlay/Overlay/MenuPanel/ButtonContainer/SettingsButton")
+settingsScene = ExtResource("3_settings")
 
 [node name="MenuOverlay" type="CanvasLayer" parent="." unique_id=1910394550]
 layer = 100
@@ -110,9 +113,9 @@ anchor_right = 0.5
 offset_left = -287.5
 offset_top = 272.0
 offset_right = 287.5
-offset_bottom = 652.0
+offset_bottom = 712.0
 grow_horizontal = 2
-theme_override_constants/separation = 70
+theme_override_constants/separation = 40
 
 [node name="RecalibrateButton" type="Button" parent="MenuOverlay/Overlay/MenuPanel/ButtonContainer" unique_id=1607751968]
 custom_minimum_size = Vector2(0, 80)
@@ -124,6 +127,18 @@ theme_override_styles/pressed = SubResource("StyleBoxFlat_hlhnc")
 theme_override_styles/hover = SubResource("StyleBoxFlat_1j2q0")
 theme_override_styles/focus = SubResource("StyleBoxFlat_hlhnc")
 text = "Recalibrate Remote"
+script = ExtResource("2_mvtk4")
+
+[node name="SettingsButton" type="Button" parent="MenuOverlay/Overlay/MenuPanel/ButtonContainer"]
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 30
+theme_override_styles/normal = SubResource("StyleBoxFlat_hlhnc")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_hlhnc")
+theme_override_styles/hover = SubResource("StyleBoxFlat_1j2q0")
+theme_override_styles/focus = SubResource("StyleBoxFlat_hlhnc")
+text = "Settings"
 script = ExtResource("2_mvtk4")
 
 [node name="RestartButton" type="Button" parent="MenuOverlay/Overlay/MenuPanel/ButtonContainer" unique_id=253263300]
