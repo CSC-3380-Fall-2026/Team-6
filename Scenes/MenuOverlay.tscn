@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" uid="uid://dpt2bfa0cr2qv" path="res://Scripts/PauseMenu.cs" id="1_pause"]
 [ext_resource type="PackedScene" path="res://Scenes/CalibrationScreen.tscn" id="2_calib"]
-[ext_resource type="Script" uid="uid://c02fqdtbpcrwb" path="res://Scenes/MenuOverlay.cs" id="1_gqglk"]
 [ext_resource type="Script" uid="uid://r1ldeyjrmqgn" path="res://Scripts/Components/HoverButton.cs" id="2_mvtk4"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ut64v"]
@@ -145,7 +144,7 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_hlhnc")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_hlhnc")
 theme_override_styles/hover = SubResource("StyleBoxFlat_g4yrr")
 theme_override_styles/focus = SubResource("StyleBoxFlat_hlhnc")
-text = "Back to Home"
+text = "Quit Minigame"
 script = ExtResource("2_mvtk4")
 
 [node name="CloseButton" type="Button" parent="MenuOverlay/Overlay/MenuPanel" unique_id=1277983854]
