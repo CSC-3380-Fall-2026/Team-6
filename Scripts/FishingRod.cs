@@ -16,8 +16,8 @@ public partial class FishingRod : Node2D
 	[Signal] public delegate void FishCaughtEventHandler(FishData fish, int points, Vector2 dropPosition);
 
 	[Export] private Polygon2D _waterShape;
-	[Export] private CursorNode _cursorNode;
 	[Export] private GameHud _hud;
+	private CursorNode _cursorNode;
 
 	// defaults loaded automatically
 	[Export] private Texture2D[] _rodTextures;
@@ -95,6 +95,7 @@ public partial class FishingRod : Node2D
 		BuildNodes();
 		SetColumn(2);
 
+		_cursorNode = GetTree().Root.GetNodeOrNull<CursorNode>("Cursor/CursorNode");
 		if (_cursorNode != null)
 		{
 			_cursorNode.PrimaryPressed += OnPrimaryPressed;
@@ -102,7 +103,7 @@ public partial class FishingRod : Node2D
 		}
 		else
 		{
-			GD.PushWarning("FishingRod: no CursorNode assigned in the Inspector, casting won't work.");
+			GD.PushWarning("FishingRod: Cursor/CursorNode autoload not found, casting won't work.");
 		}
 
 		WiimoteManager wiimote = GetTree().Root.GetNodeOrNull<WiimoteManager>("WiimoteManager");
@@ -115,7 +116,7 @@ public partial class FishingRod : Node2D
 
 	public override void _ExitTree()
 	{
-		if (_cursorNode != null)
+		if (_cursorNode != null && GodotObject.IsInstanceValid(_cursorNode))
 		{
 			_cursorNode.PrimaryPressed -= OnPrimaryPressed;
 			_cursorNode.PrimaryReleased -= OnPrimaryReleased;
