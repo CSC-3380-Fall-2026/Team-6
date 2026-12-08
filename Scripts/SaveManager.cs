@@ -31,6 +31,10 @@ public partial class SaveManager : Node
 	// Keys inside the settings section
 	private const string WiimoteCenterOffsetKey = "wiimote_center_offset";
 	private const string WiimoteSensitivityKey = "wiimote_sensitivity";
+	// Each audio bus gets "volume_music", "mute_music" and so on
+	private const string VolumeKeyPrefix = "volume_";
+	private const string MuteKeyPrefix = "mute_";
+	private const int DefaultVolumePercent = 100;
 
 	private readonly ConfigFile save = new ConfigFile();
 
@@ -166,6 +170,27 @@ public partial class SaveManager : Node
 
 	// True once the player has saved a calibration
 	public bool HasWiimoteCalibration => save.HasSectionKey(SettingsSection, WiimoteSensitivityKey) && save.HasSectionKey(SettingsSection, WiimoteCenterOffsetKey);
+
+	// Volume settings for each audio bus ("Master", "Music", "SFX" or "Ambience") for the settings screen
+	public int GetVolumePercent(string bus)
+	{
+		return save.GetValue(SettingsSection, VolumeKeyPrefix + bus.ToLower(), DefaultVolumePercent).AsInt32();
+	}
+
+	public void SetVolumePercent(string bus, int percent)
+	{
+		SetSetting(VolumeKeyPrefix + bus.ToLower(), percent);
+	}
+
+	public bool IsBusMuted(string bus)
+	{
+		return save.GetValue(SettingsSection, MuteKeyPrefix + bus.ToLower(), false).AsBool();
+	}
+
+	public void SetBusMuted(string bus, bool muted)
+	{
+		SetSetting(MuteKeyPrefix + bus.ToLower(), muted);
+	}
 
 	private void SetSetting(string key, Variant value)
 	{

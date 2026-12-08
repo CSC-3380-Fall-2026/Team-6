@@ -7,6 +7,7 @@
 [ext_resource type="Script" uid="uid://cbib5loj7najs" path="res://Scripts/MainMenu.cs" id="5_menu"]
 [ext_resource type="Script" uid="uid://bv05h4bob4l5f" path="res://Scripts/Components/CrosshairButtons.cs" id="6_crosshair"]
 [ext_resource type="Script" uid="uid://r1ldeyjrmqgn" path="res://Scripts/Components/HoverButton.cs" id="6_xim88"]
+[ext_resource type="PackedScene" uid="uid://c6voea2uh0c13" path="res://Scenes/SettingsScreen.tscn" id="7_settings"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_ghw46"]
 atlas = ExtResource("1_853f1")
@@ -468,7 +469,7 @@ corner_radius_top_right = 20
 corner_radius_bottom_right = 20
 corner_radius_bottom_left = 20
 
-[node name="MainMenu" type="Control" unique_id=2077510560 node_paths=PackedStringArray("goneFishingButton", "fishNinjaButton", "highScoresButton", "fishCollectionButton", "quitButton", "quitBox", "quitYesButton", "quitNoButton", "menuCrosshairButtons")]
+[node name="MainMenu" type="Control" unique_id=2077510560 node_paths=PackedStringArray("goneFishingButton", "fishNinjaButton", "highScoresButton", "fishCollectionButton", "quitButton", "quitBox", "quitYesButton", "quitNoButton", "menuCrosshairButtons", "settingsButton")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -486,6 +487,8 @@ quitBox = NodePath("QuitBox")
 quitYesButton = NodePath("QuitBox/Panel/Buttons/YesButton")
 quitNoButton = NodePath("QuitBox/Panel/Buttons/NoButton")
 menuCrosshairButtons = NodePath("CrosshairButtons")
+settingsButton = NodePath("SettingsButton")
+settingsScene = ExtResource("7_settings")
 
 [node name="BackgroundColor" type="ColorRect" parent="." unique_id=1894003716]
 z_index = -100
@@ -635,6 +638,25 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_ut64v")
 text = "High Scores"
 script = ExtResource("6_xim88")
 
+[node name="SettingsButton" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 50.0
+offset_top = -150.0
+offset_right = 330.0
+offset_bottom = -50.0
+grow_vertical = 0
+focus_mode = 0
+theme_override_font_sizes/font_size = 40
+theme_override_styles/normal = SubResource("StyleBoxFlat_ut64v")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_ut64v")
+theme_override_styles/hover = SubResource("StyleBoxFlat_cmrfp")
+theme_override_styles/focus = SubResource("StyleBoxFlat_ut64v")
+text = "Settings"
+script = ExtResource("6_xim88")
+
 [node name="FishCollectionButton" type="Button" parent="."]
 layout_mode = 0
 offset_left = 980.0
@@ -649,7 +671,6 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_cmrfp")
 theme_override_styles/focus = SubResource("StyleBoxFlat_ut64v")
 text = "Fish Collection"
 script = ExtResource("6_xim88")
-
 [node name="QuitButton" type="Button" parent="." unique_id=934145632]
 layout_mode = 1
 anchors_preset = 3

@@ -13,6 +13,11 @@ public partial class MainMenu : Control
 	[Export] private Button quitYesButton;
 	[Export] private Button quitNoButton;
 	[Export] private CrosshairButtons menuCrosshairButtons;
+	// Opens the settings screen on top of the menu
+	[Export] private Button settingsButton;
+	[Export] private PackedScene settingsScene;
+
+	private SettingsScreen settings;
 
 	public override void _Ready()
 	{
@@ -37,6 +42,12 @@ public partial class MainMenu : Control
 		quitButton.Pressed += OpenQuitBox;
 		quitYesButton.Pressed += QuitGame;
 		quitNoButton.Pressed += CloseQuitBox;
+
+		if (settingsButton == null || settingsScene == null) {
+			GD.PushError("MainMenu: assign the settings button and settings scene in the Inspector");
+			return;
+		}
+		settingsButton.Pressed += OpenSettings;
 	}
 
 	// Esc closes the box
@@ -80,6 +91,26 @@ public partial class MainMenu : Control
 	{
 		quitBox.Visible = false;
 		// Turned back on at the end of the frame so the click that pressed no can't also press a menu button behind it
+		Callable.From(() => { menuCrosshairButtons.ProcessMode = ProcessModeEnum.Inherit; }).CallDeferred();
+	}
+
+	// The menu buttons behind the settings screen are switched off until it closes, like with the quit box
+	private void OpenSettings()
+	{
+		if (settings != null) {
+			return;
+		}
+		settings = settingsScene.Instantiate<SettingsScreen>();
+		settings.Finished += CloseSettings;
+		AddChild(settings);
+		menuCrosshairButtons.ProcessMode = ProcessModeEnum.Disabled;
+	}
+
+	private void CloseSettings()
+	{
+		settings.QueueFree();
+		settings = null;
+		// Turned back on at the end of the frame so the click that pressed Back can't also press a menu button behind it
 		Callable.From(() => { menuCrosshairButtons.ProcessMode = ProcessModeEnum.Inherit; }).CallDeferred();
 	}
 
