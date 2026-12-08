@@ -54,7 +54,7 @@ corner_radius_top_right = 14
 corner_radius_bottom_right = 14
 corner_radius_bottom_left = 14
 
-[node name="GameHud" type="Control" unique_id=1629236125 node_paths=PackedStringArray("TimeValue", "ScoreValue", "HighScoreValue")]
+[node name="GameHud" type="Control" unique_id=1629236125 node_paths=PackedStringArray("TimeValue", "ScoreValue", "HighScoreValue", "LivesValue")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -65,6 +65,7 @@ script = ExtResource("1_q8rwo")
 TimeValue = NodePath("MarginContainer/HBoxContainer/TimerPanel/VBoxContainer/TimeValue")
 ScoreValue = NodePath("MarginContainer/HBoxContainer/ScorePanel/VBoxContainer/ScoreValue")
 HighScoreValue = NodePath("MarginContainer/HBoxContainer/HighScorePanel/VBoxContainer/HighScoreValue")
+LivesValue = NodePath("MarginContainer/HBoxContainer/LivesPanel/VBoxContainer/LivesValue")
 
 [node name="MarginContainer" type="MarginContainer" parent="." unique_id=404171554]
 layout_mode = 1
@@ -144,6 +145,22 @@ theme_override_font_sizes/font_size = 48
 text = "0"
 horizontal_alignment = 1
 
-[node name="GameSpecificSlot" type="Control" parent="MarginContainer/HBoxContainer" unique_id=1323703571]
+[node name="LivesPanel" type="PanelContainer" parent="MarginContainer/HBoxContainer" unique_id=1323703571]
 layout_mode = 2
-size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_psrbk")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/HBoxContainer/LivesPanel"]
+layout_mode = 2
+
+[node name="LivesTitle" type="Label" parent="MarginContainer/HBoxContainer/LivesPanel/VBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.5882353, 0.8039216, 0.9411765, 1)
+theme_override_font_sizes/font_size = 30
+text = "LIVES"
+horizontal_alignment = 1
+
+[node name="LivesValue" type="Label" parent="MarginContainer/HBoxContainer/LivesPanel/VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 48
+text = "3"
+horizontal_alignment = 1
