@@ -6,6 +6,7 @@ public partial class MainMenu : Control
 	[Export] private Button goneFishingButton;
 	[Export] private Button fishNinjaButton;
 	[Export] private Button highScoresButton;
+	[Export] private Button fishCollectionButton;
 	[Export] private Button quitButton;
 	// New Close game stuff
 	[Export] private Control quitBox;
@@ -22,7 +23,7 @@ public partial class MainMenu : Control
 	{
 		AudioManager.Instance?.PlayMusic(AudioManager.MenuMusic);
 
-		if (goneFishingButton == null || fishNinjaButton == null || highScoresButton == null) {
+		if (goneFishingButton == null || fishNinjaButton == null || highScoresButton == null || fishCollectionButton == null) {
 			GD.PushError("MainMenu: assign the menu buttons in the Inspector");
 			return;
 		}
@@ -30,6 +31,7 @@ public partial class MainMenu : Control
 		goneFishingButton.Pressed += OnGoneFishingPressed;
 		fishNinjaButton.Pressed += OnFishNinjaPressed;
 		highScoresButton.Pressed += OnHighScoresPressed;
+		fishCollectionButton.Pressed += OnFishCollectionPressed;
 	// Error checking for the quit box and buttons
 		if (quitButton == null || quitBox == null || quitYesButton == null || quitNoButton == null || menuCrosshairButtons == null) {
 			GD.PushError("MainMenu: assign the quit button, quit box, its Yes and No buttons and the menu's CrosshairButtons in the Inspector");
@@ -72,6 +74,11 @@ public partial class MainMenu : Control
 	private void OnHighScoresPressed()
 	{
 		SceneManager.Instance.ChangeScene(SceneManager.HighScoresScreen);
+	}
+
+	private void OnFishCollectionPressed()
+	{
+		SceneManager.Instance.ChangeScene(SceneManager.FishCollectionScreen);
 	}
 	
 	private void OpenQuitBox()

@@ -132,14 +132,19 @@ public partial class SaveManager : Node
 	// call when fish is caught and returns true the first time that kind of fish is caught
 	public bool MarkFishCaught(string fishName)
 	{
-		string key = CaughtFishKey(fishName);
-		if (save.HasSectionKey(CaughtFishSection, key))
+		if (HasCaughtFish(fishName))
 		{
 			return false;
 		}
-		save.SetValue(CaughtFishSection, key, true);
+		save.SetValue(CaughtFishSection, CaughtFishKey(fishName), true);
 		Save();
 		return true;
+	}
+
+	// Gone Fishing: true if the player has ever caught this kind of fish, in any play session
+	public bool HasCaughtFish(string fishName)
+	{
+		return save.HasSectionKey(CaughtFishSection, CaughtFishKey(fishName));
 	}
 
 	// "Golden Koi" is saved as "golden_koi" so names with spaces or capitals are stored safely

@@ -1,0 +1,118 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://bqb0s7x5o1hae" path="res://Scripts/FishCollectionScreen.cs" id="1_collection"]
+[ext_resource type="Script" uid="uid://r1ldeyjrmqgn" path="res://Scripts/Components/HoverButton.cs" id="2_hover"]
+[ext_resource type="Script" uid="uid://bv05h4bob4l5f" path="res://Scripts/Components/CrosshairButtons.cs" id="3_crosshair"]
+
+[sub_resource type="Theme" id="Theme_collection"]
+default_font_size = 40
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_back"]
+bg_color = Color(0.101960786, 0.20784314, 0.40392157, 1)
+corner_radius_top_left = 30
+corner_radius_top_right = 30
+corner_radius_bottom_right = 30
+corner_radius_bottom_left = 30
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_backhover"]
+bg_color = Color(0.039215688, 0.101960786, 0.21960784, 1)
+corner_radius_top_left = 30
+corner_radius_top_right = 30
+corner_radius_bottom_right = 30
+corner_radius_bottom_left = 30
+
+[node name="FishCollectionScreen" type="Control" node_paths=PackedStringArray("cardGrid", "speciesLabel", "backButton")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = SubResource("Theme_collection")
+script = ExtResource("1_collection")
+cardGrid = NodePath("CardGrid")
+speciesLabel = NodePath("SpeciesLabel")
+backButton = NodePath("BackButton")
+
+[node name="BackgroundColor" type="ColorRect" parent="."]
+z_index = -100
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.69803923, 0.85490197, 0.89411765, 1)
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 10.0
+offset_bottom = 146.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.101960786, 0.20784314, 0.40392157, 1)
+theme_override_font_sizes/font_size = 100
+text = "Fish Collection"
+horizontal_alignment = 1
+
+[node name="SpeciesLabel" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 136.0
+offset_bottom = 196.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.101960786, 0.20784314, 0.40392157, 1)
+theme_override_font_sizes/font_size = 44
+text = "Species 0/20"
+horizontal_alignment = 1
+
+[node name="CardGrid" type="GridContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 80.0
+offset_top = 210.0
+offset_right = -80.0
+offset_bottom = 888.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 20
+theme_override_constants/v_separation = 10
+columns = 5
+
+[node name="BackButton" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 60.0
+offset_top = -160.0
+offset_right = 360.0
+offset_bottom = -60.0
+grow_vertical = 0
+focus_mode = 0
+theme_override_font_sizes/font_size = 45
+theme_override_styles/normal = SubResource("StyleBoxFlat_back")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_back")
+theme_override_styles/hover = SubResource("StyleBoxFlat_backhover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_back")
+text = "Back"
+script = ExtResource("2_hover")
+
+[node name="Instructions" type="Label" parent="."]
+layout_mode = 0
+offset_left = 560.0
+offset_top = 950.0
+offset_right = 1360.0
+offset_bottom = 1013.0
+theme_override_colors/font_color = Color(0.101960786, 0.20784314, 0.40392157, 1)
+theme_override_font_sizes/font_size = 45
+text = "Press B to go back"
+horizontal_alignment = 1
+
+[node name="CrosshairButtons" type="Node" parent="."]
+script = ExtResource("3_crosshair")
