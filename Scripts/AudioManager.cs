@@ -201,6 +201,8 @@ public partial class AudioManager : Node
 	private Tween crossfade;
 	private Tween musicCooldownTween;
 	private Tween ambienceFadeTween;
+	private Tween oceanAmbienceFadeTween;
+	private bool continuousPondAmbienceActive;
 
 	public override void _Ready()
 	{
@@ -353,12 +355,63 @@ public partial class AudioManager : Node
 		}
 		musicCooldownTween?.Kill();
 		oceanAmbienceActive = false;
+		oceanAmbienceFadeTween?.Kill();
 		oceanAmbiencePlayer?.Stop();
 		seagullTimerActive = false;
 		seagullTimer?.Stop();
 		if (ambienceSfxPlayers.TryGetValue(Seagull, out AudioStreamPlayer seagullPlayer)) {
 			seagullPlayer.Stop();
 		}
+	}
+
+	// Starts continuous Pond ambience on the Ambience bus with a smooth fade-in.
+	public void StartPondAmbience()
+	{
+		if (!ambienceTracks.TryGetValue(PondAmbience, out AudioStream stream) || stream == null) {
+			return;
+		}
+		continuousPondAmbienceActive = true;
+		float volumeDb = ambienceTrackVolumesDb.TryGetValue(PondAmbience, out float configuredDb)
+			? configuredDb
+			: DefaultVolumeDb;
+		FadeInAmbiencePlayer(ambiencePlayer, stream, volumeDb, ref ambienceFadeTween);
+	}
+
+	// Smoothly fades out continuous Pond ambience.
+	public void StopPondAmbience()
+	{
+		continuousPondAmbienceActive = false;
+		if (!gapAmbienceActive) {
+			FadeOutAmbiencePlayer(ambiencePlayer, ref ambienceFadeTween);
+		}
+	}
+
+	// Starts continuous Ocean ambience on the Ambience bus with a smooth fade-in.
+	public void StartOceanAmbience()
+	{
+		oceanAmbienceActive = true;
+		if (oceanAmbiencePlayer == null) {
+			return;
+		}
+		FadeInAmbiencePlayer(oceanAmbiencePlayer, oceanAmbienceTrack, oceanAmbienceVolumeDb, ref oceanAmbienceFadeTween);
+	}
+
+	// Smoothly fades out continuous Ocean ambience.
+	public void StopOceanAmbience()
+	{
+		oceanAmbienceActive = false;
+		FadeOutAmbiencePlayer(oceanAmbiencePlayer, ref oceanAmbienceFadeTween);
+	}
+
+	// Fades out any currently playing music and cancels active music cooldown timers.
+	public void StopMusic()
+	{
+		musicCooldownTween?.Kill();
+		if (string.IsNullOrEmpty(currentTrack) && (currentMusic == null || !currentMusic.Playing)) {
+			return;
+		}
+		currentTrack = "";
+		CrossfadeToStream(null);
 	}
 
 	// Crossfades from the current music to one of the track names above. Call it from a scene's _Ready.
@@ -543,19 +596,6 @@ public partial class AudioManager : Node
 		return player;
 	}
 
-	private void StartOceanAmbience()
-	{
-		oceanAmbienceActive = true;
-		if (oceanAmbiencePlayer == null) {
-			return;
-		}
-		oceanAmbiencePlayer.Stream = oceanAmbienceTrack;
-		oceanAmbiencePlayer.VolumeDb = oceanAmbienceVolumeDb;
-		if (oceanAmbiencePlayer.Stream != null && !oceanAmbiencePlayer.Playing) {
-			oceanAmbiencePlayer.Play();
-		}
-	}
-
 	private void StartSeagullTimer()
 	{
 		seagullTimerActive = true;
@@ -593,7 +633,7 @@ public partial class AudioManager : Node
 			ProcessMode = ProcessModeEnum.Pausable,
 		};
 		player.Finished += () => {
-			if (gapAmbienceActive && player.Stream != null) {
+			if ((gapAmbienceActive || continuousPondAmbienceActive) && player.Stream != null) {
 				player.Play();
 			}
 		};
@@ -626,49 +666,69 @@ public partial class AudioManager : Node
 		}
 
 		gapAmbienceActive = true;
-		ambienceFadeTween?.Kill();
-
 		float targetVolumeDb = ambienceTrackVolumesDb.TryGetValue(gapAmbienceTrack, out float volumeDb)
 			? volumeDb
 			: DefaultVolumeDb;
-		float targetLinearVolume = Mathf.DbToLinear(targetVolumeDb);
-
-		ambiencePlayer.Stream = stream;
-		if (ambienceFadeSeconds <= MinFadeSeconds) {
-			ambiencePlayer.VolumeLinear = targetLinearVolume;
-			if (!ambiencePlayer.Playing) {
-				ambiencePlayer.Play();
-			}
-			return;
-		}
-
-		if (!ambiencePlayer.Playing) {
-			ambiencePlayer.VolumeLinear = SilentLinearVolume;
-			ambiencePlayer.Play();
-		}
-		ambienceFadeTween = CreateTween().SetPauseMode(Tween.TweenPauseMode.Stop);
-		ambienceFadeTween.TweenProperty(ambiencePlayer, "volume_linear", targetLinearVolume, ambienceFadeSeconds);
+		FadeInAmbiencePlayer(ambiencePlayer, stream, targetVolumeDb, ref ambienceFadeTween);
 	}
 
 	private void FadeOutGapAmbience()
 	{
 		gapAmbienceActive = false;
-		ambienceFadeTween?.Kill();
+		if (continuousPondAmbienceActive) {
+			return;
+		}
+		FadeOutAmbiencePlayer(ambiencePlayer, ref ambienceFadeTween);
+	}
 
-		if (ambiencePlayer == null || !ambiencePlayer.Playing) {
+	private void FadeInAmbiencePlayer(
+		AudioStreamPlayer player,
+		AudioStream stream,
+		float volumeDb,
+		ref Tween fadeTween)
+	{
+		if (player == null || stream == null) {
+			return;
+		}
+
+		fadeTween?.Kill();
+		float targetLinearVolume = Mathf.DbToLinear(volumeDb);
+		player.Stream = stream;
+
+		if (ambienceFadeSeconds <= MinFadeSeconds) {
+			player.VolumeLinear = targetLinearVolume;
+			if (!player.Playing) {
+				player.Play();
+			}
+			return;
+		}
+
+		if (!player.Playing) {
+			player.VolumeLinear = SilentLinearVolume;
+			player.Play();
+		}
+		fadeTween = CreateTween().SetPauseMode(Tween.TweenPauseMode.Stop);
+		fadeTween.TweenProperty(player, "volume_linear", targetLinearVolume, ambienceFadeSeconds);
+	}
+
+	private void FadeOutAmbiencePlayer(AudioStreamPlayer player, ref Tween fadeTween)
+	{
+		fadeTween?.Kill();
+
+		if (player == null || !player.Playing) {
 			return;
 		}
 
 		if (ambienceFadeSeconds <= MinFadeSeconds) {
-			ambiencePlayer.Stop();
-			ambiencePlayer.VolumeLinear = SilentLinearVolume;
+			player.Stop();
+			player.VolumeLinear = SilentLinearVolume;
 			return;
 		}
 
-		ambienceFadeTween = CreateTween().SetPauseMode(Tween.TweenPauseMode.Stop);
-		ambienceFadeTween.TweenProperty(ambiencePlayer, "volume_linear", SilentLinearVolume, ambienceFadeSeconds);
-		ambienceFadeTween.TweenCallback(Callable.From(() => {
-			ambiencePlayer.Stop();
+		fadeTween = CreateTween().SetPauseMode(Tween.TweenPauseMode.Stop);
+		fadeTween.TweenProperty(player, "volume_linear", SilentLinearVolume, ambienceFadeSeconds);
+		fadeTween.TweenCallback(Callable.From(() => {
+			player.Stop();
 		}));
 	}
 }
