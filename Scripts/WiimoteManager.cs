@@ -630,7 +630,7 @@ public partial class WiimoteManager : Node2D
 			LogBluetoothDiagnostic("StartBluetoothAutoPairLoop skipped: shutting down.");
 			return;
 		}
-
+		//This sets up things in the following order: Cancels previous signals -> Attaches a controller to cancel cleanly later -> run pair loop.
 		StopBluetoothAutoPairLoop();
 		_bluetoothScanCts = new CancellationTokenSource();
 		_isBluetoothScanRunning = true;
@@ -666,6 +666,7 @@ public partial class WiimoteManager : Node2D
 
 	// Periodically checks for newly woken or discoverable Wii Remotes whenever no
 	// remote is currently active (never scans while tracking or sleeping in Phase 3).
+	//This lets you put aside the wii remote without the game searching for another one.
 	private async Task RunBluetoothAutoPairLoopAsync(CancellationToken cancellationToken)
 	{
 		try
@@ -740,7 +741,7 @@ public partial class WiimoteManager : Node2D
 		}
 		catch (OperationCanceledException)
 		{
-			// Expected when stopping the auto-pair loop during teardown.
+			// Expected when stopping the auto-pair loop during teardown. (teardown is when the game is shutting down basically in this case).
 		}
 		catch (ObjectDisposedException)
 		{
@@ -767,7 +768,7 @@ public partial class WiimoteManager : Node2D
 		{
 			lock (_streamLock)
 			{
-				// Keep an existing open reader stream alive so a permanently paired remote can wake on it.
+				// Keep an existing open reader stream alive so a permanently paired remote can wake on it. This means you don't have to pair every time, yay!
 				if (_dataStream != null && _isReading)
 				{
 					return false;
@@ -897,6 +898,7 @@ public partial class WiimoteManager : Node2D
 		}
 	}
 
+	//You'll see a lot of the primary wiimote logic here, I tried to write it out step by step. Reach out to me (Ford) for any questions.
 	private void InitializeWiimote()
 	{
 		lock (_hidWriteLock)
@@ -916,7 +918,7 @@ public partial class WiimoteManager : Node2D
 
 			try
 			{
-				// 1. Tell the Wiimote to continuously stream Buttons + Accel + IR data (0x33).
+				// 1. Tell the Wiimote to continuously stream Buttons + Accel + IR data (0x33 is hex code here, stored in a constant variable. This turns on every wiimote function.).
 				WriteReportAndDelay(stream, new byte[] { ChangeOperatingMode, ContinuousReporting, IrWiimoteMode });
 
 				// 2-3. Power on the IR camera's pixel clock and sensor logic.
@@ -928,6 +930,7 @@ public partial class WiimoteManager : Node2D
 
 				// 5-6. Load Wii Level 3 sensitivity presets so the camera reliably sees
 				//      the sensor bar LEDs without picking up dim background noise.
+				// I grabbed this from other sources who reverse engineered the sensitivity that Nintendo used.
 				WriteRegisterAndDelay(stream, IrRegisterSensitivity1, IrSensitivityBlock1);
 				WriteRegisterAndDelay(stream, IrRegisterSensitivity2, IrSensitivityBlock2);
 
@@ -940,6 +943,7 @@ public partial class WiimoteManager : Node2D
 
 				// 9. Turn on Player 1's LED solidly (0x11, 0x10) so the 4 pairing LEDs
 				//    stop blinking and the player knows the controller is connected.
+				// Optional obviously, but it's nice!
 				WriteReportAndDelay(stream, new byte[] { LedReport, LedPlayer1Mask });
 			}
 			catch (Exception ex)
@@ -963,6 +967,9 @@ public partial class WiimoteManager : Node2D
 		Thread.Sleep(InitStepDelayMs);
 	}
 
+	//This is confusing, so I'll break it down a little with commenting.
+	//This method serves as a helper method for InitializeWiimote().
+	//It gives the bytes that the IR camera is expecting.
 	private void WriteRegisterAndDelay(HidStream stream, byte registerOffset, byte[] data)
 	{
 		if (_isShuttingDown)
@@ -970,18 +977,21 @@ public partial class WiimoteManager : Node2D
 			return;
 		}
 
-		// Build a full 22-byte 0x16 memory-write packet:
-		// [0]=0x16, [1]=0x04 (control registers), [2..4]=0xB0,0x00,offset, [5]=length, [6..21]=data.
+		// Build a full 22-byte 0x16 memory-write packet. 22 is the fixed size set of the wiimote HID output:
+		
 		byte[] report = new byte[OutputReportSize];
-		report[0] = WriteMemoryReport;
-		report[1] = ControlRegisterFlag;
-		report[2] = MemoryAddressPart1;
-		report[3] = MemoryAddressPart2;
-		report[4] = registerOffset;
-		report[5] = (byte)data.Length;
-		Array.Copy(data, 0, report, RegisterDataStartIndex, data.Length);
+		report[0] = WriteMemoryReport; //Tells the wii remote that this packet is to write to the register.
+		report[1] = ControlRegisterFlag; //Targets the hardware control registers at report[1]
+		report[2] = MemoryAddressPart1; 
+		report[3] = MemoryAddressPart2; //Both 2 and 3 form the bit address of the IR camera settings.
+		report[4] = registerOffset; //this one sets the wii remote mode (like low power mode or full settings mode.)
+		report[5] = (byte)data.Length; //Tells the Wiiremote how much of the 22 byte address left is simply padding to be ignored.
+		//Copies into the packet, starts at index 6.
+		//We start at index 6 because the first 5 indices were used for the settings we just filled above ^^^.
+		Array.Copy(data, 0, report, RegisterDataStartIndex, data.Length); 
 
 		WriteReport(stream, report);
+		//Very small delay to make sure the camera finishes transmitting the packet before running this method again.
 		Thread.Sleep(InitStepDelayMs);
 	}
 
@@ -1034,6 +1044,8 @@ public partial class WiimoteManager : Node2D
 					// On Windows Bluetooth HID, holding Power turns the remote off without
 					// closing the handle or throwing IOException. Mark it inactive so the
 					// mouse unlocks, while keeping this loop alive to catch wake-up packets.
+					
+					//This allows you to turn it back on and use it again, basically.
 					if (_isReceivingPackets)
 					{
 						_isReceivingPackets = false;
