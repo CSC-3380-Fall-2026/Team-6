@@ -192,6 +192,9 @@ public partial class AudioManager : Node
 		ambienceTrackVolumesDb[PondAmbience] = pondAmbienceVolumeDb;
 		ambiencePlayer = AddAmbiencePlayer("AmbiencePlayer");
 		AddAmbienceSfx(FrogCroak, frogCroakSound, frogCroakVolumeDb);
+
+		// The player's saved volumes from the settings screen
+		VolumeSettings.ApplySaved();
 	}
 
 	// Plays one of the sound effect names above. Does nothing if that sound hasn't been picked yet.
