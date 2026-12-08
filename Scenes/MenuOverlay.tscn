@@ -162,7 +162,7 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_hlhnc")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_hlhnc")
 theme_override_styles/hover = SubResource("StyleBoxFlat_g4yrr")
 theme_override_styles/focus = SubResource("StyleBoxFlat_hlhnc")
-text = "Back to Home"
+text = "Quit Minigame"
 script = ExtResource("2_mvtk4")
 
 [node name="CloseButton" type="Button" parent="MenuOverlay/Overlay/MenuPanel" unique_id=1277983854]
