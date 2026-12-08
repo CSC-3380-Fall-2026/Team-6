@@ -4,7 +4,6 @@
 [ext_resource type="Texture2D" uid="uid://bv34fkiydo1sc" path="res://Assets/Pond/grass.png" id="2_0pi3y"]
 [ext_resource type="Script" uid="uid://cjn1hiw7ildcx" path="res://Scripts/FishingRod.cs" id="3_nxjxa"]
 [ext_resource type="Texture2D" uid="uid://jdxc523lage2" path="res://Assets/Pond/water.png" id="3_o6uj6"]
-[ext_resource type="Script" uid="uid://do5ketj8qnl2o" path="res://Scripts/Components/BackToMainMenu.cs" id="4_back"]
 [ext_resource type="PackedScene" uid="uid://4mydybhdhrux" path="res://Scenes/GameHud.tscn" id="5_wgts6"]
 [ext_resource type="Resource" uid="uid://cho06k0sr80ml" path="res://Resources/Levels/level1.tres" id="9_level1"]
 [ext_resource type="Resource" uid="uid://c24jy57tittin" path="res://Resources/Levels/level2.tres" id="9_level2"]
@@ -301,9 +300,6 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("36_kdkqv")
 _fishingRod = NodePath("../../RodPivot")
-
-[node name="BackToMainMenu" type="Node" parent="." unique_id=570052545]
-script = ExtResource("4_back")
 
 [node name="FishingLevelManager" type="Node" parent="." unique_id=970986357 node_paths=PackedStringArray("_hud", "_fishSpawner", "_levelLabel", "_banner", "_statsLabel", "_levelProgress")]
 script = ExtResource("31_cs8w8")
