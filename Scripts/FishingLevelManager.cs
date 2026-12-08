@@ -122,10 +122,23 @@ public partial class FishingLevelManager : Node
     }
 
     // ends run and goes to results screen with score
-    // called when last level is finished OR pause menu Back To Home button
+    // called when last level is finished
     public void EndRun()
     {
         if (_runOver)
+        {
+            return;
+        }
+        SaveScore();
+        GetTree().Paused = false;
+        SceneManager.Instance.ChangeScene(SceneManager.HighScoresScreen);
+    }
+
+    // saves run to high score list, once per run
+    // also called by the pause menu when the player leaves early
+    public void SaveScore()
+    {
+        if (_runOver || _hud == null)
         {
             return;
         }
@@ -133,11 +146,7 @@ public partial class FishingLevelManager : Node
 
         int score = _hud.GetScore();
         float timePlayed = (float)_hud.GetElapsedTime();
-        GetTree().Paused = false;
-
-        // saves run to high score list
         SaveManager.Instance.SubmitScore(SceneManager.GoneFishingId, score, timePlayed);
-        SceneManager.Instance.ChangeScene(SceneManager.HighScoresScreen);
     }
 
     // LEVELS
