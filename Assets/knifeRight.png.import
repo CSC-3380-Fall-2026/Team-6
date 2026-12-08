@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bfx76bl2q7q52"
-path="res://.godot/imported/knifeRight.png-477212705bb2815afcde9dc374f80cae.ctex"
+path="res://.godot/imported/knifeRight.png-33ff370bb9336718a81543e6903f4b40.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/Knife/knifeRight.png"
-dest_files=["res://.godot/imported/knifeRight.png-477212705bb2815afcde9dc374f80cae.ctex"]
+source_file="res://Assets/knifeRight.png"
+dest_files=["res://.godot/imported/knifeRight.png-33ff370bb9336718a81543e6903f4b40.ctex"]
 
 [params]
 

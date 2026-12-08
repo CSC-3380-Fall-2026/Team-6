@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Godot;
 
 public partial class FishSpawner : Node2D
@@ -15,6 +16,9 @@ public partial class FishSpawner : Node2D
 
     [Export]
     private float _edgeMargin = 40f; // how far fish centers stay away from shore so they don't poke out onto grass
+
+    [Export]
+    private PondBank _pondBank;
 
     // One FishingLevel per level (Resources/Levels/level1.tres to level4.tres): which fish spawn, how many,
     // and how fast they swim. Level 1's settings replace _availableFish and _maxFishCount when the game starts.
@@ -40,8 +44,12 @@ public partial class FishSpawner : Node2D
     private float _maxY;
     
     private const int MaxSpawnAttempts = 30;
+    private const float TurnRoom = 12f; // extra pixels so fish can turn without poking outside pond
 
-    private Vector2[] _swimArea; // pond shrunk inward by _edgeMargin
+    // water you actually see (not the dirt)
+    private Vector2[] _openWater;
+
+    private readonly Dictionary<int, Vector2[]> _swimAreas = new Dictionary<int, Vector2[]>(); // pond shrunk inward by each margin asked for
 
     public override void _Ready()
     {
@@ -59,7 +67,7 @@ public partial class FishSpawner : Node2D
                 if (point.Y > _maxY) { _maxY = point.Y; }
             }
 
-            _swimArea = ShrinkPond(_waterPolygon.Polygon);
+            _openWater = OpenWater(_waterPolygon.Polygon);
         }
 
         CheckLevels();
@@ -146,25 +154,24 @@ public partial class FishSpawner : Node2D
         }
 
         Fish newFish = _fishScene.Instantiate<Fish>();
-        newFish.GlobalPosition = GetRandomWaterPoint();
-        
-
         FishData selectedData = GetRandomFishData();
+
         // Pass the randomly selected data into the newly spawned fish so it updates its speed!
         newFish.ApplyData(selectedData, CurrentLevelSettings);
+        newFish.GlobalPosition = GetRandomWaterPoint(MarginFor(newFish));
         
         newFish.OnReachedWaypoint += AssignNewWaypoint;
         newFish.OnDespawn += HandleFishDespawn;
 
         AddChild(newFish);
-        newFish.SetTarget(GetRandomWaterPoint());
+        newFish.SetTarget(GetRandomWaterPoint(MarginFor(newFish)));
         
         _currentFishCount++;
     }
 
     private void AssignNewWaypoint(Fish fish)
     {
-        fish.SetTarget(GetRandomWaterPoint());
+        fish.SetTarget(GetRandomWaterPoint(MarginFor(fish)));
     }
 
     private void HandleFishDespawn(Fish fish)
@@ -187,34 +194,77 @@ public partial class FishSpawner : Node2D
         return _availableFish[randomIndex];
     }
 
-    // returns pond shrunk inward by _edgeMargin on every side
-    private Vector2[] ShrinkPond(Vector2[] pond)
+    // how far fish's middle stays away from shore (half its length plus room to turn)
+    private float MarginFor(Fish fish)
     {
-        Godot.Collections.Array<Vector2[]> shrunk = Geometry2D.OffsetPolygon(pond, -_edgeMargin);
-        if (shrunk.Count == 0)
-        {
-            GD.PushWarning("FishSpawner: Edge Margin is too big for the pond, so fish can swim right up to the shore");
-            return pond;
-        }
-        return shrunk[0];
+        return Mathf.Max(_edgeMargin, fish.HalfLength + TurnRoom);
     }
 
-    // middle fo the swim area, used if no random point is found
-    private Vector2 SwimAreaCenter()
+    // pond minuus dirt wall
+    private Vector2[] OpenWater(Vector2[] pond)
+    {
+        if (_pondBank == null || _pondBank.WallHeight <= 0f)
+        {
+            return pond;
+        }
+
+        Vector2[] slidDown = new Vector2[pond.Length];
+        for (int i = 0; i < pond.Length; i++)
+        {
+            slidDown[i] = pond[i] + Vector2.Down * _pondBank.WallHeight;
+        }
+
+        Godot.Collections.Array<Vector2[]> overlap = Geometry2D.IntersectPolygons(pond, slidDown);
+        if (overlap.Count == 0)
+        {
+            return pond;
+        }
+        return overlap[0];
+    }
+
+    // open water shrunk inward by margin
+    private Vector2[] SwimAreaFor(float margin)
+    {
+        int key = Mathf.CeilToInt(margin);
+        if (_swimAreas.TryGetValue(key, out Vector2[] cached))
+        {
+            return cached;
+        }
+
+        Godot.Collections.Array<Vector2[]> shrunk = Geometry2D.OffsetPolygon(_openWater, -key);
+        Vector2[] area = shrunk.Count > 0 ? shrunk[0] : null;
+        if (area == null)
+        {
+            GD.PushWarning($"FishSpawner: the pond is too small to keep a fish this big ({key} pixels from the shore) fully in the water");
+        }
+        _swimAreas[key] = area;
+        return area;
+    }
+
+    // middle of an area
+    // used if no random point is found
+    private static Vector2 CenterOf(Vector2[] area)
     {
         Vector2 sum = Vector2.Zero;
-        foreach (Vector2 point in _swimArea)
+        foreach (Vector2 point in area)
         {
             sum += point;
         }
-        return sum / _swimArea.Length;
+        return sum / area.Length;
     }
 
-    private Vector2 GetRandomWaterPoint()
+    private Vector2 GetRandomWaterPoint(float margin)
     {
-        if (_waterPolygon == null || _waterPolygon.Polygon.Length < 3)
+        if (_waterPolygon == null || _openWater == null || _openWater.Length < 3)
         {
             return GlobalPosition; 
+        }
+
+        Vector2[] area = SwimAreaFor(margin);
+        if (area == null)
+        {
+            // too big to fit with room to spare, so keep it in the middle of open water
+            return _waterPolygon.ToGlobal(CenterOf(_openWater));
         }
 
         for (int i = 0; i < MaxSpawnAttempts; i++)
@@ -223,13 +273,13 @@ public partial class FishSpawner : Node2D
             float randomY = (float)GD.RandRange(_minY, _maxY);
             Vector2 candidatePoint = new Vector2(randomX, randomY);
 
-            if (Geometry2D.IsPointInPolygon(candidatePoint, _swimArea))
+            if (Geometry2D.IsPointInPolygon(candidatePoint, area))
             {
                 // Convert the local polygon point to a global screen position
                 return _waterPolygon.ToGlobal(candidatePoint);
             }
         }
 
-        return _waterPolygon.ToGlobal(SwimAreaCenter());
+        return _waterPolygon.ToGlobal(CenterOf(area));
     }
 }
