@@ -1,12 +1,9 @@
 using Godot;
 using System.Collections.Generic;
 
-// Throws fish up from the bottom, left and right edges of the screen in waves, with a short break between waves.
-// Each arc is worked out from gravity so the fish peaks inside the screen and falls back out the bottom.
-// WaveSize, SpeedMultiplier and DoNotCutShare can be changed while the game runs. NinjaDifficulty raises them as the score climbs.
+// Launches waves of fish in fish ninja, keeps track of fish in flight and fires FishMissed when you miss one
 public partial class FishLauncher : Node
 {
-	// A fish the player was meant to cut fell off the bottom. Later this can take a life off the player.
 	[Signal] public delegate void FishMissedEventHandler(FishData fish);
 	[Signal] public delegate void WaveStartedEventHandler(int waveNumber);
 
@@ -25,7 +22,6 @@ public partial class FishLauncher : Node
 	// Fish always peak at least this far above where they start, as a fraction of the screen height
 	private const float MinRise = 0.15f;
 
-	// Assigned in the Inspector
 	[Export] private PackedScene fishScene;
 	[Export] private Node2D fishParent;
 
@@ -97,7 +93,7 @@ public partial class FishLauncher : Node
 		random.Randomize();
 		timer = breakBetweenWaves;
 	}
-	// Called every frame. Throws fish in waves, with a break between waves.
+	// Throws fish in waves, with a break between waves.
 	public override void _Process(double delta)
 	{
 		timer -= (float)delta;
@@ -135,7 +131,6 @@ public partial class FishLauncher : Node
 		EmitSignal(SignalName.WaveStarted, WaveNumber);
 	}
 	// Throws a fish from a random edge, random peak and landing point. 
-	// Adds the fish to the scene and calls its launch method
 	// PickFish choses a fish using the rarity weights
 	private void ThrowFish()
 	{
@@ -170,12 +165,10 @@ public partial class FishLauncher : Node
 		fish.Launch(PickFish(), start, velocity, pull, random.RandfRange(-maxSpin, maxSpin) * SpeedMultiplier);
 	}
 
-	// Picks a fish at random. DoNotCutShare decides whether it's a do-not-cut fish,
-	// then rarer fish in that group are thrown less often.
+	// Picks a fish at random. DoNotCutShare decides whether it's a do-not-cut fish, then rarer fish in that group are thrown less often.
 	private FishData PickFish()
 	{
 		List<FishData> group = random.Randf() < DoNotCutShare ? doNotCutPool : cutPool;
-		// If every fish is the same kind, throw that kind
 		if (group.Count == 0) {
 			group = group == cutPool ? doNotCutPool : cutPool;
 		}

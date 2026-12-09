@@ -7,7 +7,6 @@ public partial class SettingsScreen : CanvasLayer
 {
 	[Signal] public delegate void FinishedEventHandler();
 
-	// Assigned in the Inspector
 	[Export] private Button backButton;
 
 	private WiimoteManager wiimote;

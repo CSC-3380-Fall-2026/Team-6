@@ -1,8 +1,7 @@
 using Godot;
 
-// The Fish Ninja minigame: the background, the FishLauncher throwing waves of fish,
-// and NinjaDifficulty ramping them up as the HUD score climbs. Cutting and lives come in later tasks.
-// Esc and the pause menu's Quit Minigame ask before leaving (see PauseMenu), and leaving saves the score.
+// Everything in the fish ninja game: the background, the fishlauncher, and ninjadifficulty ramping them up as the HUD score climbs
+// Esc and the pause menu's Quit Minigame ask before leaving and leaving saves the score.
 public partial class FishNinja : Control
 {
 	private const int StartingLives = 3;
