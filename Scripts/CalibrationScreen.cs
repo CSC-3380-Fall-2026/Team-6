@@ -38,7 +38,6 @@ public partial class CalibrationScreen : CanvasLayer
 	// Minimum number of target samples needed to fit a linear calibration
 	private const int MinCalibrationTargets = 2;
 
-	// Assigned in the Inspector
 	[Export] private Control targetMarker;
 	[Export] private Control checkMarker;
 	[Export] private Label instructionsLabel;
@@ -427,7 +426,6 @@ public partial class CalibrationScreen : CanvasLayer
 		}
 		return GetPointer();
 	}
-	// Returns the current pointer position in screen coordinates.
 	private Vector2 GetPointer()
 	{
 		if (InputManager.Instance != null) {

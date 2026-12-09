@@ -15,7 +15,7 @@ public partial class Clickable : Area2D
 
 	private const string OutlineShaderPath = "res://Shaders/ClickableOutline.gdshader";
 
-	// Assigned in the Inspector, this makes the sprite glow or outline when hovered. If null the sprite switches off
+	// Makes the sprite glow or outline when hovered. If null the sprite switches off
 	[Export] private Node2D visual;
 	[Export] private bool clickable = true;
 	[Export] private HighlightStyle highlightStyle = HighlightStyle.Outline;
@@ -83,7 +83,6 @@ public partial class Clickable : Area2D
 	protected virtual void OnHoverEnded() { }
 	protected virtual void OnClicked() { }
 
-	// The only place this class reads input. This will need to be changed later after the inputmanager is fully implemented. I'll come back to this when everything is fully discussed and decided
 
 	//This reads the crosshair's position from a cursor autoload, or the mouse if the cursor node isn't found. 
 	protected virtual Vector2 GetPointerScreenPosition()

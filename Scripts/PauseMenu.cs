@@ -9,7 +9,6 @@ public partial class PauseMenu : Node
 	// The scenes P opens the menu in. Menus like the title and high score screens have nothing to pause.
 	private static readonly string[] GameScenes = { SceneManager.FishingLevel, SceneManager.FishNinja };
 
-	// Assigned in the Inspector
 	[Export] private CanvasLayer menuLayer;
 	[Export] private Button recalibrateButton;
 	[Export] private Button closeButton;
@@ -152,7 +151,6 @@ public partial class PauseMenu : Node
 		}
 	}
 
-	// True while one of the minigames is the current scene
 	private bool InGameScene()
 	{
 		Node scene = GetTree().CurrentScene;
