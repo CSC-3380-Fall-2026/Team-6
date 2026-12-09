@@ -10,7 +10,6 @@ public partial class VolumeRow : HBoxContainer
 	// The fish that swims in this row's river, used already made fish
 	[Export] private Texture2D fish;
 
-	// Assigned in the Inspector
 	[Export] private Label nameLabel;
 	[Export] private Button minusButton;
 	[Export] private Button plusButton;

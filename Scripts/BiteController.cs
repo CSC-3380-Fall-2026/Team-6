@@ -10,6 +10,8 @@ using System.Collections.Generic;
 // and pulling while it's nibbling shows "Too Early!". What happens after the bite belongs to the reel-in task.
 public partial class BiteController : Node2D
 {
+	[Signal] public delegate void FishMissedEventHandler();
+
 	private enum Stage
 	{
 		// no bobber in the water
@@ -24,7 +26,6 @@ public partial class BiteController : Node2D
 		Hooked,      
 	}
 
-	// Assigned in the Inspector
 	[Export] private FishingRod fishingRod;
 	[Export] private FishSpawner fishSpawner;
 	[Export] private Polygon2D waterShape;
@@ -174,7 +175,6 @@ public partial class BiteController : Node2D
 	}
 
 	// Anything that takes the bobber out of the water (reeling in) ends the bite. A fish on its way swims off scared.
-	// A hooked fish is let go here too for now, until the reel-in task decides what happens to it.
 	private void OnRodStateChanged(int newState)
 	{
 		FishingRod.RodState state = (FishingRod.RodState)newState;
@@ -204,6 +204,7 @@ public partial class BiteController : Node2D
 		if (stage == Stage.Nibbling && state == FishingRod.RodState.Reeling)
 		{
 			ShowTooEarly();
+			EmitSignal(SignalName.FishMissed);
 		}
 
 		LetFishGo(fishEngagedBobber);
@@ -446,6 +447,7 @@ public partial class BiteController : Node2D
 		LetFishGo(true);
 		ResetBobber();
 		fishingRod.FishEscaped();
+		EmitSignal(SignalName.FishMissed);
 	}
 
 	// Hands the fish back to its own swimming, darting away from the bobber

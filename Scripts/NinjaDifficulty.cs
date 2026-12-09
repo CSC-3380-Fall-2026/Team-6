@@ -9,13 +9,11 @@ public partial class NinjaDifficulty : Node
 	private const float BannerPopTime = 0.25f;
 	private const float BannerFadeTime = 0.3f;
 
-	// Assigned in the Inspector
 	[Export] private FishLauncher launcher;
 	[Export] private GameHud hud;
 	[Export] private Label banner;
 
 	[ExportGroup("Ramp")]
-	// Points needed for each ramp
 	[Export] private int pointsPerRamp = 100;
 	// Ramps before the difficulty stops climbing
 	[Export] private int maxRamp = 10;

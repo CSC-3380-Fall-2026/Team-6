@@ -8,18 +8,15 @@ public partial class MainMenu : Control
 	// Once-per-session guard so returning to the main menu doesn't re-open the startup prompt.
 	private static bool hasPromptedCalibrationThisSession;
 
-	// Assigned in the Inspector so the buttons can be moved or renamed in the scene
 	[Export] private Button goneFishingButton;
 	[Export] private Button fishNinjaButton;
 	[Export] private Button highScoresButton;
 	[Export] private Button fishCollectionButton;
 	[Export] private Button quitButton;
-	// New Close game stuff
 	[Export] private Control quitBox;
 	[Export] private Button quitYesButton;
 	[Export] private Button quitNoButton;
 	[Export] private CrosshairButtons menuCrosshairButtons;
-	// Opens the settings screen on top of the menu
 	[Export] private Button settingsButton;
 	[Export] private PackedScene settingsScene;
 
@@ -42,7 +39,6 @@ public partial class MainMenu : Control
 		fishNinjaButton.Pressed += OnFishNinjaPressed;
 		highScoresButton.Pressed += OnHighScoresPressed;
 		fishCollectionButton.Pressed += OnFishCollectionPressed;
-	// Error checking for the quit box and buttons
 		if (quitButton == null || quitBox == null || quitYesButton == null || quitNoButton == null || menuCrosshairButtons == null) {
 			GD.PushError("MainMenu: assign the quit button, quit box, its Yes and No buttons and the menu's CrosshairButtons in the Inspector");
 			return;
