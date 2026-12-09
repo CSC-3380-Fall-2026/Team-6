@@ -154,6 +154,12 @@ public partial class AudioManager : Node
 	[Export(PropertyHint.Range, PitchRangeHint)] private float missedFishSplashMaxPitch = DefaultMissedSplashMaxPitch;
 
 	// Leave Loop off in each music file's Import settings so Finished fires and triggers the cooldown
+
+	// Music Attribution (educational / non-commercial coursework):
+	// Artist: River Master — Album: The Angler's Dream
+	// - Main Menu: "24 Professional Angler"
+	// - Gone Fishing: "11 Exploring Upstream"
+	// - Fish Ninja: "22 Chasing The Big One", "23 Giant Golden Trevally Battle"
 	[ExportGroup("Music")]
 	[Export] private AudioStream menuTrack;
 	[Export] private AudioStream goneFishingTrack;

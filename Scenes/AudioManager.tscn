@@ -12,8 +12,8 @@
 [ext_resource type="AudioStream" uid="uid://b5urdj3rvsmae" path="res://Assets/Audio/SFX/Pond/Fish Escape.wav" id="7_uh8h6"]
 [ext_resource type="AudioStream" uid="uid://ovaeu44vb2uq" path="res://Assets/Audio/SFX/UI/Points.wav" id="7_x78ut"]
 [ext_resource type="AudioStream" uid="uid://cykvbcskql6hw" path="res://Assets/Audio/SFX/UI/Calibrating.wav" id="8_63dvb"]
-[ext_resource type="AudioStream" uid="uid://dv716xpd75qv7" path="res://Assets/Audio/Music/River Master - The Angler's Dream - 24 Professional Angler- MENU!.mp3" id="8_os1x2"]
-[ext_resource type="AudioStream" uid="uid://4q7h1gajfhjg" path="res://Assets/Audio/Music/River Master - The Angler's Dream - 11 Exploring Upstream - Pond Music 1!.mp3" id="9_ex3j2"]
+[ext_resource type="AudioStream" uid="uid://dv716xpd75qv7" path="res://Assets/Audio/Music/Main Menu - Professional Angler.mp3" id="8_os1x2"]
+[ext_resource type="AudioStream" uid="uid://4q7h1gajfhjg" path="res://Assets/Audio/Music/Pond Music - The Angler's Dream.mp3" id="9_ex3j2"]
 [ext_resource type="AudioStream" uid="uid://b2xm2kn3b0qp2" path="res://Assets/Audio/SFX/UI/Calibration Complete.wav" id="9_gleu7"]
 [ext_resource type="AudioStream" uid="uid://c3kmv1laoxmfe" path="res://Assets/Audio/SFX/Pond/Cannot Cast.wav" id="9_xqrme"]
 [ext_resource type="AudioStream" uid="uid://bwxo8wrm2722o" path="res://Assets/Audio/SFX/Pond/Nibble - Retro.ogg" id="11_xcoht"]
@@ -30,8 +30,8 @@
 [ext_resource type="AudioStream" uid="uid://bjov5r5yc4rom" path="res://Assets/Audio/SFX/FishNinja/Bad Cut.wav" id="24_xbjfi"]
 [ext_resource type="AudioStream" uid="uid://0uypny5so50f" path="res://Assets/Audio/SFX/FishNinja/Game Over.wav" id="25_11kq6"]
 [ext_resource type="AudioStream" uid="uid://cn5k87otiupa7" path="res://Assets/Audio/SFX/Pond/Water Splash 1 - Retro.wav" id="26_7o1fi"]
-[ext_resource type="AudioStream" uid="uid://lj4ggy6umkq3" path="res://Assets/Audio/Music/River Master - The Angler's Dream - 22 Chasing The Big One.mp3" id="29_58s4n"]
-[ext_resource type="AudioStream" uid="uid://exnclp6nqcmk" path="res://Assets/Audio/Music/River Master - The Angler's Dream - 23 Giant Golden Trevally Battle - Victory Fanfare.mp3" id="30_pk3ad"]
+[ext_resource type="AudioStream" uid="uid://lj4ggy6umkq3" path="res://Assets/Audio/Music/Fish Ninja 1 - Chasing the Big One!.mp3" id="29_58s4n"]
+[ext_resource type="AudioStream" uid="uid://exnclp6nqcmk" path="res://Assets/Audio/Music/Fish Ninja 2 - Fanfare .mp3" id="30_pk3ad"]
 [ext_resource type="AudioStream" uid="uid://cxexdac7euepg" path="res://Assets/Audio/Ambience/Ocean Ambient - Retro.ogg" id="32_akxxv"]
 [ext_resource type="AudioStream" uid="uid://ddbiplitwceuu" path="res://Assets/Audio/Ambience/Seagull Ambient.wav" id="34_2s26u"]
 
@@ -90,5 +90,5 @@ pondAmbienceTrack = ExtResource("19_f7thf")
 pondAmbienceVolumeDb = 4.0
 oceanAmbienceTrack = ExtResource("32_akxxv")
 frogCroakSound = ExtResource("20_x78ut")
-frogCroakVolumeDb = 4.0
+frogCroakVolumeDb = -3.0
 seagullSound = ExtResource("34_2s26u")

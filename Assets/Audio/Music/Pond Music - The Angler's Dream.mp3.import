@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://4q7h1gajfhjg"
+path="res://.godot/imported/Pond Music - The Angler's Dream.mp3-564c10a9fbd29d970f8fb81bf94c77f7.mp3str"
+
+[deps]
+
+source_file="res://Assets/Audio/Music/Pond Music - The Angler's Dream.mp3"
+dest_files=["res://.godot/imported/Pond Music - The Angler's Dream.mp3-564c10a9fbd29d970f8fb81bf94c77f7.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4
