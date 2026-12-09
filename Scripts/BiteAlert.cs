@@ -4,7 +4,6 @@ using Godot;
 // BiteController places it on the bobber and calls Dismiss once the bite is over.
 public partial class BiteAlert : Node2D
 {
-	// Assigned in the Inspector
 	[Export] private Node2D mark;
 
 	[ExportGroup("Splash")]

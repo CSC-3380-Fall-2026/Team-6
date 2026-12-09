@@ -1,10 +1,8 @@
 using Godot;
 
-// Placeholder screen each minigame opens until the real games exist.
-// Shows which game was picked so each button can be checked.
+// Mostly useless test level now, can be ignored
 public partial class TestLevel : Control
 {
-	// Assigned in the Inspector so the nodes can be moved or renamed in the scene
 	[Export] private Label gameMarker;
 	[Export] private Button backButton;
 
@@ -37,7 +35,6 @@ public partial class TestLevel : Control
 		AudioManager.Instance?.PlaySFX(AudioManager.MenuHover);
 	}
 
-	// Returns to whichever screen opened this one
 	private void GoBack()
 	{
 		AudioManager.Instance?.PlaySFX(AudioManager.MenuClick);

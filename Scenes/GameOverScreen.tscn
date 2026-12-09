@@ -1,0 +1,111 @@
+[gd_scene format=3 uid="uid://cpcj62faq3hhv"]
+
+[ext_resource type="Script" uid="uid://d1g4guhnaakf4" path="res://Scripts/GameOverScreen.cs" id="1_gameover"]
+[ext_resource type="Script" uid="uid://r1ldeyjrmqgn" path="res://Scripts/Components/HoverButton.cs" id="2_hover"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+bg_color = Color(0.69803923, 0.85490197, 0.89411765, 1)
+border_width_left = 8
+border_width_top = 8
+border_width_right = 8
+border_width_bottom = 8
+border_color = Color(0, 0, 0, 1)
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button"]
+bg_color = Color(0.09019608, 0.39607844, 0.44313726, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_buttonhover"]
+bg_color = Color(0.05490196, 0.28627452, 0.32156864, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+
+[node name="GameOverScreen" type="CanvasLayer" node_paths=PackedStringArray("panel", "titleLabel", "statsLabel", "highScoresButton")]
+process_mode = 3
+layer = 90
+visible = false
+script = ExtResource("1_gameover")
+panel = NodePath("Overlay/Panel")
+titleLabel = NodePath("Overlay/Panel/Content/Title")
+statsLabel = NodePath("Overlay/Panel/Content/Stats")
+highScoresButton = NodePath("Overlay/Panel/Content/HighScoresButton")
+
+[node name="Overlay" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="DimBackground" type="ColorRect" parent="Overlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.4)
+
+[node name="Panel" type="Panel" parent="Overlay"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -350.0
+offset_top = -280.0
+offset_right = 350.0
+offset_bottom = 280.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Content" type="VBoxContainer" parent="Overlay/Panel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 60.0
+offset_top = 50.0
+offset_right = -60.0
+offset_bottom = -50.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 30
+alignment = 1
+
+[node name="Title" type="Label" parent="Overlay/Panel/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 70
+text = "Time's Up!"
+horizontal_alignment = 1
+
+[node name="Stats" type="Label" parent="Overlay/Panel/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 40
+text = "Score: 0
+Time: 0:00"
+horizontal_alignment = 1
+
+[node name="HighScoresButton" type="Button" parent="Overlay/Panel/Content"]
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 30
+theme_override_styles/normal = SubResource("StyleBoxFlat_button")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_button")
+theme_override_styles/hover = SubResource("StyleBoxFlat_buttonhover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_button")
+text = "High Scores"
+script = ExtResource("2_hover")
