@@ -215,7 +215,7 @@ public partial class ComboManager : Node
 
     // TESTING
     // TESTING ONLY: fakes cuts and swipes until slice detection is done
-    // only works when running from the editor
+    // only works when Debug Mode (F3) is enabled
     // C - cut fish
     // X - cut a "do not cut" fish
     // 3 / 4 / 5 = one swipe that cut that many fish, ending where the mouse is
@@ -223,7 +223,7 @@ public partial class ComboManager : Node
     // (also delete _testFishPoints and "Testing" export group at top of file)
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (!OS.IsDebugBuild() || GetTree().Paused)
+        if (!(SceneManager.Instance?.IsDebugMode ?? false) || GetTree().Paused)
         {
             return;
         }

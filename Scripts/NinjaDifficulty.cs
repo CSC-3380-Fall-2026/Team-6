@@ -66,10 +66,10 @@ public partial class NinjaDifficulty : Node
 		RampUpTo(Mathf.Min(score / pointsPerRamp, maxRamp));
 	}
 
-	// K adds points and L jumps straight to the last ramp in debug builds.
+	// K adds points and L jumps straight to the last ramp when Debug Mode (F3) is enabled.
 	public override void _UnhandledInput(InputEvent @event)
 	{
-		if (!OS.IsDebugBuild()) {
+		if (!(SceneManager.Instance?.IsDebugMode ?? false)) {
 			return;
 		}
 		if (@event is InputEventKey key && key.Pressed && !key.Echo) {

@@ -6,7 +6,7 @@ using System.Linq;
 
 // Shows the top runs for both games side by side.
 // Point the crosshair at Back and press A, or just press B, to go back.
-// In debug builds, 1 and 2 add a random Gone Fishing or Fish Ninja score so the page can be tested before the games have endings.
+// When Debug Mode (F3) is enabled, 1 and 2 add a random Gone Fishing or Fish Ninja score so the page can be tested.
 public partial class HighScoresScreen : Control
 {
 	// Assigned in the Inspector so the nodes can be moved or renamed in the scene.
@@ -33,15 +33,14 @@ public partial class HighScoresScreen : Control
 		wiimote = GetTree().Root.GetNodeOrNull<WiimoteManager>("WiimoteManager");
 		if (wiimote != null) {
 			wiimote.OnWiimoteBClicked += OnBPressed;
-
-			if (OS.IsDebugBuild())
-			{
-				wiimote.OnWiimote1Clicked += OnOnePressed;
-				wiimote.OnWiimote2Clicked += OnTwoPressed;
-			}
+			wiimote.OnWiimote1Clicked += OnOnePressed;
+			wiimote.OnWiimote2Clicked += OnTwoPressed;
 		}
 
-		debugLabel.Visible = OS.IsDebugBuild();
+		debugLabel.Visible = IsDebugMode;
+		if (SceneManager.Instance != null) {
+			SceneManager.Instance.DebugModeChanged += OnDebugModeChanged;
+		}
 		ShowScores();
 	}
 
@@ -49,6 +48,9 @@ public partial class HighScoresScreen : Control
 	public override void _ExitTree()
 	{
 		StopEntryAmbience();
+		if (SceneManager.Instance != null) {
+			SceneManager.Instance.DebugModeChanged -= OnDebugModeChanged;
+		}
 		if (wiimote != null) {
 			wiimote.OnWiimoteBClicked -= OnBPressed;
 			wiimote.OnWiimote1Clicked -= OnOnePressed;
@@ -89,7 +91,10 @@ public partial class HighScoresScreen : Control
 		if (@event.IsActionPressed("back")) {
 			GetViewport().SetInputAsHandled();
 			GoBack();
-		} else if (OS.IsDebugBuild() && @event is InputEventKey key && key.Pressed && !key.Echo) {
+		} else if (@event is InputEventKey key && key.Pressed && !key.Echo) {
+			if (!IsDebugMode) {
+				return;
+			}
 			if (key.Keycode == Key.Key1) {
 				AddRandomScore(SceneManager.GoneFishingId);
 			} else if (key.Keycode == Key.Key2) {
@@ -146,14 +151,29 @@ public partial class HighScoresScreen : Control
 		return date;
 	}
 
-	// Debug builds: the remote's 1 and 2 buttons add a random Gone Fishing or Fish Ninja score
+	private static bool IsDebugMode => SceneManager.Instance?.IsDebugMode ?? false;
+
+	private void OnDebugModeChanged(bool enabled)
+	{
+		if (debugLabel != null) {
+			debugLabel.Visible = enabled;
+		}
+	}
+
+	// Debug Mode: the remote's 1 and 2 buttons add a random Gone Fishing or Fish Ninja score
 	private void OnOnePressed()
 	{
+		if (!IsDebugMode) {
+			return;
+		}
 		AddRandomScore(SceneManager.GoneFishingId);
 	}
 
 	private void OnTwoPressed()
 	{
+		if (!IsDebugMode) {
+			return;
+		}
 		AddRandomScore(SceneManager.FishNinjaId);
 	}
 
