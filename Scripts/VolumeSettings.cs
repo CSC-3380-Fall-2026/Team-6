@@ -1,7 +1,7 @@
 using Godot;
 using System.Collections.Generic;
 
-// The player's volume for each audio bus in default_bus_layout.tres, a percent from 0 to 100 in steps of 10
+// The player's volume for each audio bus in default_bus_layout.tres, a percent from 0 to 100
 public static class VolumeSettings
 {
 	// Bus names the same as in default_bus_layout.tres
@@ -12,7 +12,7 @@ public static class VolumeSettings
 	public static readonly string[] Buses = { Master, Music, Sfx, Ambience };
 
 	// How much one press of - or + changes a volume
-	public const int Step = 10;
+	public const int Step = 1;
 	public const int MaxPercent = 100;
 	public const int MinPercent = 0;
 	private const int MissingBus = -1;

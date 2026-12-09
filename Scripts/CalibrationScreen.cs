@@ -270,6 +270,7 @@ public partial class CalibrationScreen : CanvasLayer
 			return;
 		}
 
+		AudioManager.Instance?.PlaySFX(AudioManager.Calibrating);
 		resultLabel.Text = "";
 		recorded[index] = raw;
 		index++;
@@ -309,6 +310,7 @@ public partial class CalibrationScreen : CanvasLayer
 			return;
 		}
 
+		AudioManager.Instance?.PlaySFX(AudioManager.Calibrating);
 		float miss = MapIrToScreen(raw, newSensitivity, newCenterOffset).DistanceTo(checkTarget);
 		if (miss <= CheckTolerance) {
 			resultLabel.Text = $"Looks good! The pointer landed {miss:0} pixels from the target.";
@@ -335,7 +337,6 @@ public partial class CalibrationScreen : CanvasLayer
 			AudioManager.Instance?.PlaySFX(AudioManager.MenuClick);
 			StartCapture();
 		} else if (acceptButton.IsVisibleInTree() && acceptButton.GetGlobalRect().HasPoint(pointer)) {
-			AudioManager.Instance?.PlaySFX(AudioManager.MenuClick);
 			Accept();
 		}
 	}
@@ -385,6 +386,7 @@ public partial class CalibrationScreen : CanvasLayer
 	// Mouse simulation skips saving so it never overwrites a real Wiimote calibration.
 	private void Accept()
 	{
+		AudioManager.Instance?.PlaySFX(AudioManager.CalibrationComplete);
 		if (usingRemote && IsRemoteModeActive()) {
 			ApplyCalibration(wiimote, newSensitivity, newCenterOffset);
 			if (SaveManager.Instance != null) {

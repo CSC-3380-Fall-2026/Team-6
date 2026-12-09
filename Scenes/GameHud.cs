@@ -53,23 +53,23 @@ public partial class GameHud : Control
 		UpdateTimerDisplay();
 	}
 
-	public void SetScore(int score)
+	public void SetScore(int score, bool playPointsSound = true)
 	{
 		int nextScore = Mathf.Max(MinScore, score);
 		bool scoreIncreased = nextScore > _currentScore;
 		_currentScore = nextScore;
 		UpdateScoreDisplay();
 
-		if (scoreIncreased)
+		if (scoreIncreased && playPointsSound)
 		{
 			TryPlayPointsTick();
 		}
 		EmitSignal(SignalName.ScoreChanged, _currentScore);
 	}
 
-	public void AddScore(int points)
+	public void AddScore(int points, bool playPointsSound = true)
 	{
-		SetScore(_currentScore + points);
+		SetScore(_currentScore + points, playPointsSound);
 	}
 
 	public int GetScore()

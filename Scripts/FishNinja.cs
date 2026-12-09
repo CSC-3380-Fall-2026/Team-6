@@ -20,7 +20,7 @@ public partial class FishNinja : Control
 	private GameHud gameHud;
 	public override void _Ready()
 	{
-		AudioManager.Instance?.PlayMusic(AudioManager.FishNinjaMusic);
+		AudioManager.Instance?.StartFishNinjaAudio();
 		fishLauncher = GetNode<FishLauncher>("FishLauncher");
 		sliceDetector = GetNode<SliceDetector>("SliceDetector");
 		gameHud = GetNode<GameHud>("GameHud");
@@ -32,13 +32,27 @@ public partial class FishNinja : Control
 		fishLauncher.FishMissed += OnFishMissed;
 	}
 
+	public override void _ExitTree()
+	{
+		AudioManager.Instance?.StopFishNinjaAudio();
+	}
+
 	private void OnFishMissed(FishData fish)
     {
+		if (gameOver)
+		{
+			return;
+		}
+		AudioManager.Instance?.PlayMissedFishSplash();
         LoseLife();
     }
 
 	private void OnLifeLost()
     {
+		if (gameOver)
+		{
+			return;
+		}
         ShowIncorrectSliceFeedback();
 		LoseLife();
     }
@@ -77,6 +91,7 @@ public partial class FishNinja : Control
 	private async void EndGame()
     {
         gameOver = true;
+		AudioManager.Instance?.PlaySFX(AudioManager.GameOver);
 		gameOverLabel.Visible = true;
 		incorrectSliceTween?.Kill();
 		incorrectSliceLabel.Visible = false;

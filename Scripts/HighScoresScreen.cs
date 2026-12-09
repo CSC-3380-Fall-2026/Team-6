@@ -17,11 +17,12 @@ public partial class HighScoresScreen : Control
 	[Export] private Label debugLabel;
 
 	private WiimoteManager wiimote;
+	private bool startedPondAmbience;
+	private bool startedOceanAmbience;
 
 	public override void _Ready()
 	{
-		// Same track as the main menu, so it keeps playing instead of restarting
-		AudioManager.Instance?.PlayMusic(AudioManager.MenuMusic);
+		ApplyEntryAudio();
 
 		if (goneFishingTable == null || fishNinjaTable == null || backButton == null || debugLabel == null) {
 			GD.PushError("HighScoresScreen: assign the tables, BackButton and DebugLabel in the Inspector");
@@ -47,10 +48,39 @@ public partial class HighScoresScreen : Control
 	//memory cleanup
 	public override void _ExitTree()
 	{
+		StopEntryAmbience();
 		if (wiimote != null) {
 			wiimote.OnWiimoteBClicked -= OnBPressed;
 			wiimote.OnWiimote1Clicked -= OnOnePressed;
 			wiimote.OnWiimote2Clicked -= OnTwoPressed;
+		}
+	}
+
+	private void ApplyEntryAudio()
+	{
+		string previousScene = SceneManager.Instance?.PreviousScene;
+		if (previousScene == SceneManager.FishingLevel) {
+			AudioManager.Instance?.StopMusic();
+			AudioManager.Instance?.StartPondAmbience();
+			startedPondAmbience = true;
+		} else if (previousScene == SceneManager.FishNinja) {
+			AudioManager.Instance?.StopMusic();
+			AudioManager.Instance?.StartOceanAmbience();
+			startedOceanAmbience = true;
+		} else {
+			AudioManager.Instance?.PlayMusic(AudioManager.MenuMusic);
+		}
+	}
+
+	private void StopEntryAmbience()
+	{
+		if (startedPondAmbience) {
+			AudioManager.Instance?.StopPondAmbience();
+			startedPondAmbience = false;
+		}
+		if (startedOceanAmbience) {
+			AudioManager.Instance?.StopOceanAmbience();
+			startedOceanAmbience = false;
 		}
 	}
 
