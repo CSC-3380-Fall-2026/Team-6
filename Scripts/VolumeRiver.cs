@@ -3,6 +3,9 @@ using Godot;
 // Made a river and fish in it
 public partial class VolumeRiver : Control
 {
+	[Signal] public delegate void VolumeDragChangedEventHandler(int percent);
+	[Signal] public delegate void VolumeDragEndedEventHandler();
+
 	// The river aspects
 	private const float RiverHeight = 40f;
 	private const int RiverCornerRadius = 20;
@@ -45,11 +48,30 @@ public partial class VolumeRiver : Control
 	private float time;
 	private StyleBoxFlat riverStyle;
 	private StyleBoxFlat swumStyle;
+	private CursorNode cursor;
+	private bool isDragging;
+	private int lastDraggedPercent = -1;
 
 	public override void _Ready()
 	{
 		riverStyle = RoundedBox(DeepWater, RiverBorderWidth, RiverCornerRadius);
 		swumStyle = RoundedBox(SwumWater, 0, RiverCornerRadius - RiverBorderWidth);
+		MouseFilter = MouseFilterEnum.Stop;
+
+		cursor = GetTree().Root.GetNodeOrNull<CursorNode>("Cursor/CursorNode");
+		if (cursor != null) {
+			cursor.PrimaryPressed += OnCursorPrimaryPressed;
+			cursor.PrimaryReleased += OnCursorPrimaryReleased;
+		}
+	}
+
+	public override void _ExitTree()
+	{
+		isDragging = false;
+		if (cursor != null) {
+			cursor.PrimaryPressed -= OnCursorPrimaryPressed;
+			cursor.PrimaryReleased -= OnCursorPrimaryReleased;
+		}
 	}
 
 	// Shows a new level. With swim the fish swims there, otherwise it starts there, mainly for when the screen opens
@@ -68,8 +90,91 @@ public partial class VolumeRiver : Control
 	public override void _Process(double delta)
 	{
 		time += (float)delta;
+		if (isDragging && cursor != null) {
+			if (!cursor.IsPrimaryHeld) {
+				EndDrag();
+			} else {
+				UpdatePercentFromScreenPosition(cursor.ScreenPosition);
+			}
+		}
 		fishProgress = Mathf.MoveToward(fishProgress, Level, SwimSpeed * (float)delta);
 		QueueRedraw();
+	}
+
+	public override void _GuiInput(InputEvent @event)
+	{
+		// Fallback when CursorNode autoload is absent (e.g., running the scene directly).
+		if (cursor != null) {
+			return;
+		}
+
+		if (@event is InputEventMouseButton mouseButton && mouseButton.ButtonIndex == MouseButton.Left) {
+			if (mouseButton.Pressed) {
+				BeginDrag(GetGlobalMousePosition());
+			} else if (isDragging) {
+				EndDrag();
+			}
+			AcceptEvent();
+		} else if (isDragging && @event is InputEventMouseMotion) {
+			UpdatePercentFromScreenPosition(GetGlobalMousePosition());
+			AcceptEvent();
+		}
+	}
+
+	private void OnCursorPrimaryPressed(Vector2 screenPosition)
+	{
+		if (!IsVisibleInTree()) {
+			return;
+		}
+
+		Vector2 localPos = ScreenToLocal(screenPosition);
+		if (new Rect2(Vector2.Zero, Size).HasPoint(localPos)) {
+			BeginDrag(screenPosition);
+		}
+	}
+
+	private void OnCursorPrimaryReleased(Vector2 screenPosition)
+	{
+		if (isDragging) {
+			EndDrag();
+		}
+	}
+
+	private void BeginDrag(Vector2 screenPosition)
+	{
+		isDragging = true;
+		lastDraggedPercent = -1;
+		UpdatePercentFromScreenPosition(screenPosition);
+	}
+
+	private void EndDrag()
+	{
+		if (!isDragging) {
+			return;
+		}
+		isDragging = false;
+		lastDraggedPercent = -1;
+		EmitSignal(SignalName.VolumeDragEnded);
+	}
+
+	private void UpdatePercentFromScreenPosition(Vector2 screenPosition)
+	{
+		Vector2 localPos = ScreenToLocal(screenPosition);
+		float minX = BankMargin;
+		float maxX = Mathf.Max(minX + 1f, Size.X - BankMargin);
+		float ratio = Mathf.Clamp((localPos.X - minX) / (maxX - minX), 0f, 1f);
+		int draggedPercent = Mathf.RoundToInt(Mathf.Lerp(VolumeSettings.MinPercent, VolumeSettings.MaxPercent, ratio));
+
+		if (draggedPercent == lastDraggedPercent) {
+			return;
+		}
+		lastDraggedPercent = draggedPercent;
+		EmitSignal(SignalName.VolumeDragChanged, draggedPercent);
+	}
+
+	private Vector2 ScreenToLocal(Vector2 screenPosition)
+	{
+		return GetGlobalTransformWithCanvas().AffineInverse() * screenPosition;
 	}
 
 	public override void _Draw()

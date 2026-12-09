@@ -17,6 +17,8 @@ public partial class VolumeRow : HBoxContainer
 	[Export] private Button muteButton;
 	[Export] private VolumeRiver river;
 
+	private bool dragChangedVolume;
+
 	public override void _Ready()
 	{
 		if (nameLabel == null || minusButton == null || plusButton == null || muteButton == null || river == null) {
@@ -26,10 +28,40 @@ public partial class VolumeRow : HBoxContainer
 
 		nameLabel.Text = title;
 		river.Fish = fish;
+		river.VolumeDragChanged += OnRiverDragChanged;
+		river.VolumeDragEnded += OnRiverDragEnded;
 		minusButton.Pressed += () => ChangeVolume(-VolumeSettings.Step);
 		plusButton.Pressed += () => ChangeVolume(VolumeSettings.Step);
 		muteButton.Pressed += ToggleMute;
 		Refresh(false);
+	}
+
+	public override void _ExitTree()
+	{
+		if (river != null) {
+			river.VolumeDragChanged -= OnRiverDragChanged;
+			river.VolumeDragEnded -= OnRiverDragEnded;
+		}
+	}
+
+	private void OnRiverDragChanged(int percent)
+	{
+		int clamped = Mathf.Clamp(percent, VolumeSettings.MinPercent, VolumeSettings.MaxPercent);
+		if (clamped == VolumeSettings.GetPercent(bus)) {
+			return;
+		}
+		dragChangedVolume = true;
+		VolumeSettings.SetPercent(bus, clamped);
+		Refresh(false);
+	}
+
+	private void OnRiverDragEnded()
+	{
+		if (!dragChangedVolume) {
+			return;
+		}
+		dragChangedVolume = false;
+		PlayPreview();
 	}
 
 	private void ChangeVolume(int change)

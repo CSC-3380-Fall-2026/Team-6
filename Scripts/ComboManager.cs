@@ -94,6 +94,7 @@ public partial class ComboManager : Node
 
         int bonus = (fishCut - FirstFish) * _bonusPerExtraFish;
         AwardPoints(bonus);
+        AudioManager.Instance?.PlaySFX(AudioManager.ComboBubble);
         ShowComboPopup(string.Format(_comboMessage, fishCut), endPoint);
     }
 
@@ -132,6 +133,10 @@ public partial class ComboManager : Node
         Multiplier = BaseMultiplier;
         UpdateStreakLabel();
         FlashComboLost();
+        if (lostStreak >= _swipeComboMinFish)
+        {
+            AudioManager.Instance?.PlaySFX(AudioManager.ComboLost);
+        }
         EmitSignal(SignalName.StreakReset, lostStreak);
         EmitSignal(SignalName.ComboChanged, Streak, Multiplier);
     }
@@ -152,7 +157,7 @@ public partial class ComboManager : Node
     // SCORE
     private void AwardPoints(int points)
     {
-        _hud?.AddScore(points);
+        _hud?.AddScore(points, playPointsSound: false);
     }
 
     // FEEDBACK

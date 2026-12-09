@@ -103,6 +103,7 @@ public partial class NinjaDifficulty : Node
 
 	private void ShowBanner()
 	{
+		AudioManager.Instance?.PlaySFX(AudioManager.RampUp);
 		// A ramp during the last banner starts it over
 		bannerTween?.Kill();
 

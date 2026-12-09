@@ -169,6 +169,7 @@ public partial class FishingLevelManager : Node
         }
         else
         {
+            AudioManager.Instance?.PlaySFX(AudioManager.LevelUp);
             Tween banner = ShowBanner(string.Format(_levelUpMessage, CurrentLevel + 1), _bannerDuration);
             banner.TweenCallback(Callable.From(() => StartNextLevel()));
         }
