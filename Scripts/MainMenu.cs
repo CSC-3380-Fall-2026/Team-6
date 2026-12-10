@@ -9,7 +9,7 @@ public partial class MainMenu : Control
 	private static bool hasPromptedCalibrationThisSession;
 
 	[Export] private Button goneFishingButton;
-	[Export] private Button fishNinjaButton;
+	[Export] private Button flyingFishButton;
 	[Export] private Button highScoresButton;
 	[Export] private Button fishCollectionButton;
 	[Export] private Button quitButton;
@@ -30,13 +30,13 @@ public partial class MainMenu : Control
 	{
 		AudioManager.Instance?.PlayMusic(AudioManager.MenuMusic);
 
-		if (goneFishingButton == null || fishNinjaButton == null || highScoresButton == null || fishCollectionButton == null) {
+		if (goneFishingButton == null || flyingFishButton == null || highScoresButton == null || fishCollectionButton == null) {
 			GD.PushError("MainMenu: assign the menu buttons in the Inspector");
 			return;
 		}
 
 		goneFishingButton.Pressed += OnGoneFishingPressed;
-		fishNinjaButton.Pressed += OnFishNinjaPressed;
+		flyingFishButton.Pressed += OnFlyingFishPressed;
 		highScoresButton.Pressed += OnHighScoresPressed;
 		fishCollectionButton.Pressed += OnFishCollectionPressed;
 		if (quitButton == null || quitBox == null || quitYesButton == null || quitNoButton == null || menuCrosshairButtons == null) {
@@ -96,10 +96,10 @@ public partial class MainMenu : Control
 		SceneManager.Instance.StartGame(SceneManager.GoneFishingId, SceneManager.FishingLevel);
 	}
 
-	private void OnFishNinjaPressed()
+	private void OnFlyingFishPressed()
 	{
 		AudioManager.Instance?.PlaySFX(AudioManager.GameStart);
-		SceneManager.Instance.StartGame(SceneManager.FishNinjaId, SceneManager.FishNinja);
+		SceneManager.Instance.StartGame(SceneManager.FlyingFishId, SceneManager.FlyingFish);
 	}
 
 	private void OnHighScoresPressed()

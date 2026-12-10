@@ -22,16 +22,16 @@
 [ext_resource type="AudioStream" uid="uid://bnp8o4j03sme6" path="res://Assets/Audio/SFX/Pond/New Fish!.mp3" id="15_wknow"]
 [ext_resource type="AudioStream" uid="uid://bf4aue8mcj0qe" path="res://Assets/Audio/Ambience/Pond Ambience.ogg" id="19_f7thf"]
 [ext_resource type="AudioStream" uid="uid://dv2juxfdpmoxk" path="res://Assets/Audio/SFX/Pond/Level Up!.wav" id="19_fqjdg"]
-[ext_resource type="AudioStream" uid="uid://ckyw8indyb5p1" path="res://Assets/Audio/SFX/FishNinja/Cutting noise.mp3" id="20_kqxck"]
+[ext_resource type="AudioStream" uid="uid://ckyw8indyb5p1" path="res://Assets/Audio/SFX/FlyingFish/Cutting noise.mp3" id="20_kqxck"]
 [ext_resource type="AudioStream" uid="uid://dxdw5k0tqntiw" path="res://Assets/Audio/Ambience/Frog Croak.wav" id="20_x78ut"]
-[ext_resource type="AudioStream" uid="uid://7fk7o338vor8" path="res://Assets/Audio/SFX/FishNinja/ComboBubble Sound.wav" id="21_spxmt"]
-[ext_resource type="AudioStream" uid="uid://cmaigw2lo5wwb" path="res://Assets/Audio/SFX/FishNinja/Combo Lost.wav" id="22_ouod2"]
-[ext_resource type="AudioStream" uid="uid://dpvvu28txl2si" path="res://Assets/Audio/SFX/FishNinja/Ramp Up!.wav" id="23_ha6k1"]
-[ext_resource type="AudioStream" uid="uid://bjov5r5yc4rom" path="res://Assets/Audio/SFX/FishNinja/Bad Cut.wav" id="24_xbjfi"]
-[ext_resource type="AudioStream" uid="uid://0uypny5so50f" path="res://Assets/Audio/SFX/FishNinja/Game Over.wav" id="25_11kq6"]
+[ext_resource type="AudioStream" uid="uid://7fk7o338vor8" path="res://Assets/Audio/SFX/FlyingFish/ComboBubble Sound.wav" id="21_spxmt"]
+[ext_resource type="AudioStream" uid="uid://cmaigw2lo5wwb" path="res://Assets/Audio/SFX/FlyingFish/Combo Lost.wav" id="22_ouod2"]
+[ext_resource type="AudioStream" uid="uid://dpvvu28txl2si" path="res://Assets/Audio/SFX/FlyingFish/Ramp Up!.wav" id="23_ha6k1"]
+[ext_resource type="AudioStream" uid="uid://bjov5r5yc4rom" path="res://Assets/Audio/SFX/FlyingFish/Bad Cut.wav" id="24_xbjfi"]
+[ext_resource type="AudioStream" uid="uid://0uypny5so50f" path="res://Assets/Audio/SFX/FlyingFish/Game Over.wav" id="25_11kq6"]
 [ext_resource type="AudioStream" uid="uid://cn5k87otiupa7" path="res://Assets/Audio/SFX/Pond/Water Splash 1 - Retro.wav" id="26_7o1fi"]
-[ext_resource type="AudioStream" uid="uid://lj4ggy6umkq3" path="res://Assets/Audio/Music/Fish Ninja 1 - Chasing the Big One!.mp3" id="29_58s4n"]
-[ext_resource type="AudioStream" uid="uid://exnclp6nqcmk" path="res://Assets/Audio/Music/Fish Ninja 2 - Fanfare .mp3" id="30_pk3ad"]
+[ext_resource type="AudioStream" uid="uid://lj4ggy6umkq3" path="res://Assets/Audio/Music/Flying Fish 1 - Chasing the Big One!.mp3" id="29_58s4n"]
+[ext_resource type="AudioStream" uid="uid://exnclp6nqcmk" path="res://Assets/Audio/Music/Flying Fish 2 - Fanfare .mp3" id="30_pk3ad"]
 [ext_resource type="AudioStream" uid="uid://cxexdac7euepg" path="res://Assets/Audio/Ambience/Ocean Ambient - Retro.ogg" id="32_akxxv"]
 [ext_resource type="AudioStream" uid="uid://ddbiplitwceuu" path="res://Assets/Audio/Ambience/Seagull Ambient.wav" id="34_2s26u"]
 
@@ -84,8 +84,8 @@ bobberSplashVolumeDb = 5.0
 fishEscapeVolumeDb = -3.0
 menuTrack = ExtResource("8_os1x2")
 goneFishingTrack = ExtResource("9_ex3j2")
-fishNinjaTrack1 = ExtResource("29_58s4n")
-fishNinjaTrack2 = ExtResource("30_pk3ad")
+flyingFishTrack1 = ExtResource("29_58s4n")
+flyingFishTrack2 = ExtResource("30_pk3ad")
 pondAmbienceTrack = ExtResource("19_f7thf")
 pondAmbienceVolumeDb = 4.0
 oceanAmbienceTrack = ExtResource("32_akxxv")

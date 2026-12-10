@@ -9,8 +9,8 @@
 script = ExtResource("1_llhc2")
 FishName = "Anchovy"
 GoneFishingSprite = ExtResource("3_jpqaw")
-FishNinjaSprite = ExtResource("2_t4o5o")
-FishNinjaCutSprite = ExtResource("1_36f3i")
+FlyingFishSprite = ExtResource("2_t4o5o")
+FlyingFishCutSprite = ExtResource("1_36f3i")
 Points = 10
 Speed = 125.0
 metadata/_custom_type_script = "uid://o4uag27rp8gg"

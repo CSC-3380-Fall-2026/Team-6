@@ -7,7 +7,7 @@ path="res://.godot/imported/Cutting noise.mp3-50d4e9f05c75e1df808d9aeebbe16954.m
 
 [deps]
 
-source_file="res://Assets/Audio/SFX/FishNinja/Cutting noise.mp3"
+source_file="res://Assets/Audio/SFX/FlyingFish/Cutting noise.mp3"
 dest_files=["res://.godot/imported/Cutting noise.mp3-50d4e9f05c75e1df808d9aeebbe16954.mp3str"]
 
 [params]

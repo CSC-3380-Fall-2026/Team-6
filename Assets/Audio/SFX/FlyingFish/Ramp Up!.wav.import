@@ -7,7 +7,7 @@ path="res://.godot/imported/Ramp Up!.wav-a913a29e39752ee5fecfaf1f16bceb08.sample
 
 [deps]
 
-source_file="res://Assets/Audio/SFX/FishNinja/Ramp Up!.wav"
+source_file="res://Assets/Audio/SFX/FlyingFish/Ramp Up!.wav"
 dest_files=["res://.godot/imported/Ramp Up!.wav-a913a29e39752ee5fecfaf1f16bceb08.sample"]
 
 [params]
