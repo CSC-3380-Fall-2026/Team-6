@@ -75,16 +75,15 @@ public partial class FishingLevelManager : Node
         UpdateLevelLabel();
         //INTENDED FOR DEBUG ONLY. Press '-' to add points from the wii remote.
         //K still works as an option for debug.
-        WiimoteManager wiimote = GetTree().Root.GetNodeOrNull<WiimoteManager>("WiimoteManager");
-        if (wiimote != null && OS.IsDebugBuild())
+        wiimote = GetTree().Root.GetNodeOrNull<WiimoteManager>("WiimoteManager");
+        if (wiimote != null)
         {
-        wiimote.OnWiimoteMinusClicked += OnWiimoteDebugScore;
+            wiimote.OnWiimoteMinusClicked += OnWiimoteDebugScore;
         }
     }
     public override void _ExitTree()
     {
-        WiimoteManager wiimote = GetTree().Root.GetNodeOrNull<WiimoteManager>("WiimoteManager");
-        if (wiimote != null && OS.IsDebugBuild())
+        if (wiimote != null)
         {
             wiimote.OnWiimoteMinusClicked -= OnWiimoteDebugScore;
         }
@@ -114,7 +113,7 @@ public partial class FishingLevelManager : Node
     // (also delete _debugPoints and "Testing" export group at top of file)
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (!OS.IsDebugBuild() || GetTree().Paused)
+        if (!(SceneManager.Instance?.IsDebugMode ?? false) || GetTree().Paused)
         {
             return;
         }
@@ -295,7 +294,7 @@ public partial class FishingLevelManager : Node
     private void OnWiimoteDebugScore()
 {
 
-    if (GetTree().Paused || _hud == null)
+    if (!(SceneManager.Instance?.IsDebugMode ?? false) || GetTree().Paused || _hud == null)
     {
         return;
     }
