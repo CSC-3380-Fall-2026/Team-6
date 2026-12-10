@@ -104,13 +104,11 @@ Follow these steps after a fresh clone to build and run the project from source 
    * Press **`F5`** (or click the **Play** icon in the top-right) to run the game from `MainMenu.tscn`.
 
 ## How to Run the Exported Game
-1. Download the Windows release .zip archive from the repository's Releases page (or team distribution folder).
-
-2. Extract the entire .zip to a local folder.
-
-    Important: Keep WiiFish.exe and the data_Wii Fishing_windows_x86_64 folder in the same directory—moving the .exe alone will prevent the game from launching.
-
-3. Double-click WiiFish.exe to launch the game. It will launch in full screen mode.
+1. Go to the [GitHub Releases page](https://github.com/CSC-3380-Fall-2026/Team-6/releases) and open the **Assets** section of the latest release.
+2. Download the Windows release `.zip` archive (e.g., `WiiFish-Windows.zip`).
+3. Extract the entire `.zip` archive into a local folder.
+   > **Important:** Keep `WiiFish.exe` and the `data_Wii Fishing_windows_x86_64` directory together in the same folder—moving `WiiFish.exe` alone will prevent the `.NET` runtime assemblies from loading and the game will fail to launch.
+4. Double-click `WiiFish.exe` to launch the game in fullscreen mode. No separate Godot or .NET installation is required.
 
 ## Pairing a Wii Remote over Bluetooth (Windows 10 / 11)
 
