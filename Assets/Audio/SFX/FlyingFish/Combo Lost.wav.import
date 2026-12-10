@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://cmaigw2lo5wwb"
-path="res://.godot/imported/Combo Lost.wav-4badf74ff4806a410d0b078ec6110bbc.sample"
+path="res://.godot/imported/Combo Lost.wav-f738077c708311bb646e9e4e648ac7dc.sample"
 
 [deps]
 
 source_file="res://Assets/Audio/SFX/FlyingFish/Combo Lost.wav"
-dest_files=["res://.godot/imported/Combo Lost.wav-4badf74ff4806a410d0b078ec6110bbc.sample"]
+dest_files=["res://.godot/imported/Combo Lost.wav-f738077c708311bb646e9e4e648ac7dc.sample"]
 
 [params]
 
