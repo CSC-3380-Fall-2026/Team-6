@@ -1,5 +1,5 @@
 using Godot;
-
+// Game over screen that sends you to the high score screen
 public partial class GameOverScreen : CanvasLayer
 {
 	[Export] private FishingLevelManager levelManager;
@@ -40,6 +40,7 @@ public partial class GameOverScreen : CanvasLayer
 		}
 
 		GetTree().Paused = true;
+		levelManager.SaveScore();
 		titleLabel.Text = title;
 		statsLabel.Text = string.Format(statsMessage, hud.GetScore(), FormatTime(hud.GetElapsedTime()));
 		Visible = true;
@@ -59,7 +60,8 @@ public partial class GameOverScreen : CanvasLayer
 	private void OnHighScoresPressed()
 	{
 		highScoresButton.Disabled = true;
-		levelManager.EndRun();
+		GetTree().Paused = false;
+		SceneManager.Instance.ChangeScene(SceneManager.HighScoresScreen);
 	}
 
 	private static string FormatTime(double seconds)
