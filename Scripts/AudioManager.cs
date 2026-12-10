@@ -36,7 +36,7 @@ public partial class AudioManager : Node
 
 
 
-	//Fish Ninja Specific SFX
+	//Flying Fish Specific SFX
 	public const string CuttingNoise = "cutting_noise";
 	public const string ComboBubble = "combo_bubble";
 	public const string ComboLost = "combo_lost";
@@ -57,7 +57,7 @@ public partial class AudioManager : Node
 	// Music track names for PlayMusic
 	public const string MenuMusic = "menu";
 	public const string GoneFishingMusic = "gone_fishing";
-	public const string FishNinjaMusic = "fish_ninja";
+	public const string FlyingFishMusic = "flying_fish";
 
 	// Ambience track and one-shot names
 	public const string PondAmbience = "pond_ambience";
@@ -80,8 +80,8 @@ public partial class AudioManager : Node
 	private const float MinCooldownSeconds = 0f;
 	private const float DefaultMusicCooldownMinSeconds = 10.0f;
 	private const float DefaultMusicCooldownMaxSeconds = 25.0f;
-	private const float DefaultFishNinjaCooldownMinSeconds = 5.0f;
-	private const float DefaultFishNinjaCooldownMaxSeconds = 12.0f;
+	private const float DefaultFlyingFishCooldownMinSeconds = 5.0f;
+	private const float DefaultFlyingFishCooldownMaxSeconds = 12.0f;
 	private const float MinFadeSeconds = 0f;
 	private const float DefaultAmbienceFadeSeconds = 1.5f;
 	private const float DefaultSeagullMinIntervalSeconds = 6.0f;
@@ -118,7 +118,7 @@ public partial class AudioManager : Node
 	// Assign Bad Cut.wav here
 	[Export] private AudioStream lifeLostSound;
 	[Export] private AudioStream gameOverSound;
-	// Assign Water Splash 1 - Retro.wav and Water Splash 2 - Retro.wav here for Fish Ninja missed fish
+	// Assign Water Splash 1 - Retro.wav and Water Splash 2 - Retro.wav here for Flying Fish missed fish
 	[Export] private AudioStream missedFishSplash1Sound;
 	[Export] private AudioStream missedFishSplash2Sound;
 
@@ -159,17 +159,17 @@ public partial class AudioManager : Node
 	// Artist: River Master — Album: The Angler's Dream
 	// - Main Menu: "24 Professional Angler"
 	// - Gone Fishing: "11 Exploring Upstream"
-	// - Fish Ninja: "22 Chasing The Big One", "23 Giant Golden Trevally Battle"
+	// - Flying Fish: "22 Chasing The Big One", "23 Giant Golden Trevally Battle"
 	[ExportGroup("Music")]
 	[Export] private AudioStream menuTrack;
 	[Export] private AudioStream goneFishingTrack;
-	[Export] private AudioStream fishNinjaTrack1;
-	[Export] private AudioStream fishNinjaTrack2;
+	[Export] private AudioStream flyingFishTrack1;
+	[Export] private AudioStream flyingFishTrack2;
 	[Export] private float crossfadeSeconds = DefaultCrossfadeSeconds;
 	[Export] private float musicCooldownMinSeconds = DefaultMusicCooldownMinSeconds;
 	[Export] private float musicCooldownMaxSeconds = DefaultMusicCooldownMaxSeconds;
-	[Export] private float fishNinjaCooldownMinSeconds = DefaultFishNinjaCooldownMinSeconds;
-	[Export] private float fishNinjaCooldownMaxSeconds = DefaultFishNinjaCooldownMaxSeconds;
+	[Export] private float flyingFishCooldownMinSeconds = DefaultFlyingFishCooldownMinSeconds;
+	[Export] private float flyingFishCooldownMaxSeconds = DefaultFlyingFishCooldownMaxSeconds;
 
 	[ExportGroup("Ambience")]
 	[Export] private AudioStream pondAmbienceTrack;
@@ -202,7 +202,7 @@ public partial class AudioManager : Node
 	private bool gapAmbienceActive;
 	private bool oceanAmbienceActive;
 	private bool seagullTimerActive;
-	private int fishNinjaTrackIndex;
+	private int flyingFishTrackIndex;
 	private int nextMissedSplashPlayerIndex;
 	private Tween crossfade;
 	private Tween musicCooldownTween;
@@ -345,18 +345,18 @@ public partial class AudioManager : Node
 		player.Play();
 	}
 
-	// Starts Fish Ninja's alternating music, continuous ocean ambience loop, and intermittent seagull timer.
-	public void StartFishNinjaAudio()
+	// Starts Flying Fish's alternating music, continuous ocean ambience loop, and intermittent seagull timer.
+	public void StartFlyingFishAudio()
 	{
-		PlayMusic(FishNinjaMusic);
+		PlayMusic(FlyingFishMusic);
 		StartOceanAmbience();
 		StartSeagullTimer();
 	}
 
-	// Cleanly stops Fish Ninja's music cooldown, ocean loop, and seagull timer when leaving the scene.
-	public void StopFishNinjaAudio()
+	// Cleanly stops Flying Fish's music cooldown, ocean loop, and seagull timer when leaving the scene.
+	public void StopFlyingFishAudio()
 	{
-		if (currentTrack == FishNinjaMusic) {
+		if (currentTrack == FlyingFishMusic) {
 			currentTrack = "";
 		}
 		musicCooldownTween?.Kill();
@@ -424,12 +424,12 @@ public partial class AudioManager : Node
 	// Asking for the track that's already playing keeps it going, and an empty slot just fades the music out.
 	public void PlayMusic(string track)
 	{
-		if (track == FishNinjaMusic) {
-			if (currentTrack == FishNinjaMusic) {
+		if (track == FlyingFishMusic) {
+			if (currentTrack == FlyingFishMusic) {
 				return;
 			}
-			currentTrack = FishNinjaMusic;
-			CrossfadeToStream(PickInitialFishNinjaTrack());
+			currentTrack = FlyingFishMusic;
+			CrossfadeToStream(PickInitialFlyingFishTrack());
 			return;
 		}
 
@@ -503,19 +503,19 @@ public partial class AudioManager : Node
 		return missedFishSplash1Sound ?? missedFishSplash2Sound;
 	}
 
-	private AudioStream PickInitialFishNinjaTrack()
+	private AudioStream PickInitialFlyingFishTrack()
 	{
-		if (fishNinjaTrack1 != null && fishNinjaTrack2 != null) {
-			fishNinjaTrackIndex = GD.Randf() < 0.5f ? 0 : 1;
-			return GetFishNinjaTrack(fishNinjaTrackIndex);
+		if (flyingFishTrack1 != null && flyingFishTrack2 != null) {
+			flyingFishTrackIndex = GD.Randf() < 0.5f ? 0 : 1;
+			return GetFlyingFishTrack(flyingFishTrackIndex);
 		}
-		fishNinjaTrackIndex = fishNinjaTrack1 != null ? 0 : 1;
-		return GetFishNinjaTrack(fishNinjaTrackIndex);
+		flyingFishTrackIndex = flyingFishTrack1 != null ? 0 : 1;
+		return GetFlyingFishTrack(flyingFishTrackIndex);
 	}
 
-	private AudioStream GetFishNinjaTrack(int index)
+	private AudioStream GetFlyingFishTrack(int index)
 	{
-		return index == 0 ? fishNinjaTrack1 : fishNinjaTrack2;
+		return index == 0 ? flyingFishTrack1 : flyingFishTrack2;
 	}
 
 	private AudioStreamPlayer AddMusicPlayer(string name)
@@ -531,8 +531,8 @@ public partial class AudioManager : Node
 			if (player != currentMusic || player.Stream == null) {
 				return;
 			}
-			if (currentTrack == FishNinjaMusic) {
-				StartFishNinjaMusicCooldown(player);
+			if (currentTrack == FlyingFishMusic) {
+				StartFlyingFishMusicCooldown(player);
 				return;
 			}
 
@@ -546,16 +546,16 @@ public partial class AudioManager : Node
 		return player;
 	}
 
-	private void StartFishNinjaMusicCooldown(AudioStreamPlayer player)
+	private void StartFlyingFishMusicCooldown(AudioStreamPlayer player)
 	{
-		StartMusicCooldown(player, fishNinjaCooldownMinSeconds, fishNinjaCooldownMaxSeconds, () => {
-			if (currentTrack != FishNinjaMusic) {
+		StartMusicCooldown(player, flyingFishCooldownMinSeconds, flyingFishCooldownMaxSeconds, () => {
+			if (currentTrack != FlyingFishMusic) {
 				return;
 			}
-			int nextIndex = 1 - fishNinjaTrackIndex;
-			AudioStream nextStream = GetFishNinjaTrack(nextIndex);
+			int nextIndex = 1 - flyingFishTrackIndex;
+			AudioStream nextStream = GetFlyingFishTrack(nextIndex);
 			if (nextStream != null) {
-				fishNinjaTrackIndex = nextIndex;
+				flyingFishTrackIndex = nextIndex;
 				player.Stream = nextStream;
 			}
 			if (player.Stream != null) {

@@ -19,10 +19,10 @@ public partial class FishData : Resource
     public Texture2D GoneFishingSprite { get; set; }
 
     [Export]
-    public Texture2D FishNinjaSprite { get; set; }
+    public Texture2D FlyingFishSprite { get; set; }
 
     [Export]
-    public Texture2D FishNinjaCutSprite { get; set; }
+    public Texture2D FlyingFishCutSprite { get; set; }
 
     // A still picture of the fish for menus and popups: the first frame of its Gone Fishing swimming sheet.
     // The frames are square, so the first one is as wide as the sheet is tall.

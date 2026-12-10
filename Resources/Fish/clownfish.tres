@@ -9,8 +9,8 @@
 script = ExtResource("1_2n0ic")
 FishName = "Clownfish"
 GoneFishingSprite = ExtResource("1_btwj0")
-FishNinjaSprite = ExtResource("2_s0l17")
-FishNinjaCutSprite = ExtResource("1_0eust")
+FlyingFishSprite = ExtResource("2_s0l17")
+FlyingFishCutSprite = ExtResource("1_0eust")
 Points = 10
 Speed = 80.0
 DoNotCut = true

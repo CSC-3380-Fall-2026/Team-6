@@ -45,7 +45,7 @@ public partial class SliceDetector : Node2D
 
 	private readonly List<TimedSample> swipeHistory = new List<TimedSample>();
 	private readonly List<TimedSample> trailSamples = new List<TimedSample>();
-	private readonly HashSet<NinjaFish> slicedFish = new HashSet<NinjaFish>();
+	private readonly HashSet<FlyingFishTarget> slicedFish = new HashSet<FlyingFishTarget>();
 
 	// Stores a cursor position and the time it was recorded.
 	private struct TimedSample
@@ -263,7 +263,7 @@ public partial class SliceDetector : Node2D
 		fishThisSwipe = 0;
 	}
 
-	private void OnFishSliced(NinjaFish fish, Vector2 direction)
+	private void OnFishSliced(FlyingFishTarget fish, Vector2 direction)
 	{
 		int points = comboManager != null ? comboManager.FishCut(fish) : fish.Data.Points;
 		gameHud.AddScore(points);
@@ -277,7 +277,7 @@ public partial class SliceDetector : Node2D
 	// Checks active fish for intersections with the current swipe and awards points to sliced fish.
 	private void CheckForSlices(Vector2 from, Vector2 to)
 	{
-		foreach (NinjaFish fish in fishLauncher.InFlight)
+		foreach (FlyingFishTarget fish in fishLauncher.InFlight)
 		{
 			if (fish == null || !GodotObject.IsInstanceValid(fish))
 			{

@@ -77,7 +77,7 @@ public partial class ComboManager : Node
 
     // call for every fish that gets cut
     // returns what the cut is worth with streak multiplier or 0 for "do not cut" fish (which also ends streak)
-    public int FishCut(NinjaFish fish)
+    public int FishCut(FlyingFishTarget fish)
     {
         return RegisterCut(fish.ShouldCut, fish.Data.Points);
     }

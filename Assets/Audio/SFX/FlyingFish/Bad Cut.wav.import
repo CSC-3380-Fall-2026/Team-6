@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://bjov5r5yc4rom"
-path="res://.godot/imported/Bad Cut.wav-c277fde725165ab86369a10f68327121.sample"
+path="res://.godot/imported/Bad Cut.wav-8d1dcd75ff53a5bec3e0e423e38c95cd.sample"
 
 [deps]
 
-source_file="res://Assets/Audio/SFX/FishNinja/Bad Cut.wav"
-dest_files=["res://.godot/imported/Bad Cut.wav-c277fde725165ab86369a10f68327121.sample"]
+source_file="res://Assets/Audio/SFX/FlyingFish/Bad Cut.wav"
+dest_files=["res://.godot/imported/Bad Cut.wav-8d1dcd75ff53a5bec3e0e423e38c95cd.sample"]
 
 [params]
 

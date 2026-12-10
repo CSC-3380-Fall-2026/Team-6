@@ -469,7 +469,7 @@ corner_radius_top_right = 20
 corner_radius_bottom_right = 20
 corner_radius_bottom_left = 20
 
-[node name="MainMenu" type="Control" unique_id=2077510560 node_paths=PackedStringArray("goneFishingButton", "fishNinjaButton", "highScoresButton", "fishCollectionButton", "quitButton", "quitBox", "quitYesButton", "quitNoButton", "menuCrosshairButtons", "settingsButton")]
+[node name="MainMenu" type="Control" unique_id=2077510560 node_paths=PackedStringArray("goneFishingButton", "flyingFishButton", "highScoresButton", "fishCollectionButton", "quitButton", "quitBox", "quitYesButton", "quitNoButton", "menuCrosshairButtons", "settingsButton")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -479,7 +479,7 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("5_menu")
 goneFishingButton = NodePath("GoneFishingButton")
-fishNinjaButton = NodePath("FishNinjaButton")
+flyingFishButton = NodePath("FlyingFishButton")
 highScoresButton = NodePath("HighScoresButton")
 fishCollectionButton = NodePath("FishCollectionButton")
 quitButton = NodePath("QuitButton")
@@ -584,7 +584,7 @@ text = "Gone Fishing"
 script = ExtResource("6_xim88")
 PlayClickSfx = false
 
-[node name="FishNinjaButton" type="Button" parent="." unique_id=1304846840]
+[node name="FlyingFishButton" type="Button" parent="." unique_id=1304846840]
 layout_mode = 0
 offset_left = 1090.0
 offset_top = 526.0
@@ -596,7 +596,7 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_hlhnc")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_hlhnc")
 theme_override_styles/hover = SubResource("StyleBoxFlat_koqhg")
 theme_override_styles/focus = SubResource("StyleBoxFlat_hlhnc")
-text = "Fish Ninja"
+text = "Flying Fish"
 script = ExtResource("6_xim88")
 PlayClickSfx = false
 

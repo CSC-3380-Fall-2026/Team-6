@@ -1,7 +1,7 @@
 using Godot;
 using System.Collections.Generic;
 
-// Launches waves of fish in fish ninja, keeps track of fish in flight and fires FishMissed when you miss one
+// Launches waves of fish in Flying Fish, keeps track of fish in flight and fires FishMissed when you miss one
 public partial class FishLauncher : Node
 {
 	[Signal] public delegate void FishMissedEventHandler(FishData fish);
@@ -48,8 +48,8 @@ public partial class FishLauncher : Node
 	// How likely each rarity is to be thrown: common, uncommon, rare, epic, legendary
 	[Export] private float[] rarityWeights = { 50f, 25f, 15f, 7f, 3f };
 
-	private readonly List<NinjaFish> inFlight = new List<NinjaFish>();
-	// Fish with a Fish Ninja sprite, split by whether the player should cut them
+	private readonly List<FlyingFishTarget> inFlight = new List<FlyingFishTarget>();
+	// Fish with a Flying Fish sprite, split by whether the player should cut them
 	private readonly List<FishData> cutPool = new List<FishData>();
 	private readonly List<FishData> doNotCutPool = new List<FishData>();
 	private readonly RandomNumberGenerator random = new RandomNumberGenerator();
@@ -58,8 +58,8 @@ public partial class FishLauncher : Node
 
 	public int WaveNumber { get; private set; }
 	public int FishInFlight => inFlight.Count;
-	public IReadOnlyList<NinjaFish> InFlight => inFlight;
-	// Checks the Inspector slots and loads every fish that has a Fish Ninja sprite, then waits one break before the first wave
+	public IReadOnlyList<FlyingFishTarget> InFlight => inFlight;
+	// Checks the Inspector slots and loads every fish that has a Flying Fish sprite, then waits one break before the first wave
  	public override void _Ready()
 	{
 		if (fishScene == null || fishParent == null) {
@@ -76,8 +76,8 @@ public partial class FishLauncher : Node
 		}
 
 		foreach (FishData fish in allFish) {
-			if (fish.FishNinjaSprite == null) {
-				GD.PushWarning($"FishLauncher: {fish.FishName} has no Fish Ninja sprite, so it won't be thrown");
+			if (fish.FlyingFishSprite == null) {
+				GD.PushWarning($"FishLauncher: {fish.FishName} has no Flying Fish sprite, so it won't be thrown");
 			} else if (fish.DoNotCut) {
 				doNotCutPool.Add(fish);
 			} else {
@@ -156,7 +156,7 @@ public partial class FishLauncher : Node
 		float pull = gravity * SpeedMultiplier * SpeedMultiplier;
 		Vector2 velocity = ArcVelocity(start, peakY, landingX, screen.Y + edgeMargin, pull);
 
-		NinjaFish fish = fishScene.Instantiate<NinjaFish>();
+		FlyingFishTarget fish = fishScene.Instantiate<FlyingFishTarget>();
 		fishParent.AddChild(fish);
 		fish.FellOffScreen += OnFishFellOffScreen;
 		// Also covers fish that leave some other way later on, like being cut
@@ -200,13 +200,13 @@ public partial class FishLauncher : Node
     {
         SetProcess(false);
 
-		foreach (NinjaFish fish in inFlight)
+		foreach (FlyingFishTarget fish in inFlight)
         {
             fish.SetProcess(false);
         }
     }
 	// Called when a fish falls off the bottom of the screen. If it was meant to be cut, fires FishMissed with its data.
-	private void OnFishFellOffScreen(NinjaFish fish)
+	private void OnFishFellOffScreen(FlyingFishTarget fish)
 	{
 		if (fish.ShouldCut)
 		{
