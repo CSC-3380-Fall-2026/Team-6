@@ -18,9 +18,10 @@ public partial class SaveManager : Node
 	// Sections of the save file
 	private const string HighScoresSection = "high_scores";
 	private const string SettingsSection = "settings";
+	private const string CaughtFishSection = "caught_fish";
 
 	// Games that get a high score list
-	private static readonly string[] HighScoreGames = { SceneManager.GoneFishingId, SceneManager.FishNinjaId };
+	private static readonly string[] HighScoreGames = { SceneManager.GoneFishingId, SceneManager.FlyingFishId };
 
 	// Keys inside each high score entry
 	private const string ScoreKey = "score";
@@ -30,6 +31,10 @@ public partial class SaveManager : Node
 	// Keys inside the settings section
 	private const string WiimoteCenterOffsetKey = "wiimote_center_offset";
 	private const string WiimoteSensitivityKey = "wiimote_sensitivity";
+	// Each audio bus gets "volume_music", "mute_music" and so on
+	private const string VolumeKeyPrefix = "volume_";
+	private const string MuteKeyPrefix = "mute_";
+	private const int DefaultVolumePercent = 100;
 
 	private readonly ConfigFile save = new ConfigFile();
 
@@ -45,7 +50,7 @@ public partial class SaveManager : Node
 	}
 
 	// A game's top runs, highest score first. Empty if the game hasn't been played yet.
-	// gameId is SceneManager.GoneFishingId or SceneManager.FishNinjaId, the same as SceneManager.Instance.SelectedGame
+	// gameId is SceneManager.GoneFishingId or SceneManager.FlyingFishId, the same as SceneManager.Instance.SelectedGame
 	public List<HighScoreEntry> GetHighScores(string gameId)
 	{
 		List<HighScoreEntry> scores = new List<HighScoreEntry>();
@@ -119,8 +124,33 @@ public partial class SaveManager : Node
 		if (HighScoreGames.Contains(gameId)) {
 			return true;
 		}
-		GD.PushError($"SaveManager: '{gameId}' has no high score list, use SceneManager.GoneFishingId or SceneManager.FishNinjaId");
+		GD.PushError($"SaveManager: '{gameId}' has no high score list, use SceneManager.GoneFishingId or SceneManager.FlyingFishId");
 		return false;
+	}
+
+	// Gone Fishing: remembers every kind of fish the player as caught across play sessions
+	// call when fish is caught and returns true the first time that kind of fish is caught
+	public bool MarkFishCaught(string fishName)
+	{
+		if (HasCaughtFish(fishName))
+		{
+			return false;
+		}
+		save.SetValue(CaughtFishSection, CaughtFishKey(fishName), true);
+		Save();
+		return true;
+	}
+
+	// Gone Fishing: true if the player has ever caught this kind of fish, in any play session
+	public bool HasCaughtFish(string fishName)
+	{
+		return save.HasSectionKey(CaughtFishSection, CaughtFishKey(fishName));
+	}
+
+	// "Golden Koi" is saved as "golden_koi" so names with spaces or capitals are stored safely
+	private static string CaughtFishKey(string fishName)
+	{
+		return fishName.ToLower().Replace(" ", "_");
 	}
 
 	// Wiimote calibration: how far the pointer reads from the middle of the screen
@@ -138,8 +168,28 @@ public partial class SaveManager : Node
 		set => SetSetting(WiimoteSensitivityKey, value);
 	}
 
-	// True once the player has saved a calibration
 	public bool HasWiimoteCalibration => save.HasSectionKey(SettingsSection, WiimoteSensitivityKey) && save.HasSectionKey(SettingsSection, WiimoteCenterOffsetKey);
+
+	// Volume settings for each audio bus ("Master", "Music", "SFX" or "Ambience") for the settings screen
+	public int GetVolumePercent(string bus)
+	{
+		return save.GetValue(SettingsSection, VolumeKeyPrefix + bus.ToLower(), DefaultVolumePercent).AsInt32();
+	}
+
+	public void SetVolumePercent(string bus, int percent)
+	{
+		SetSetting(VolumeKeyPrefix + bus.ToLower(), percent);
+	}
+
+	public bool IsBusMuted(string bus)
+	{
+		return save.GetValue(SettingsSection, MuteKeyPrefix + bus.ToLower(), false).AsBool();
+	}
+
+	public void SetBusMuted(string bus, bool muted)
+	{
+		SetSetting(MuteKeyPrefix + bus.ToLower(), muted);
+	}
 
 	private void SetSetting(string key, Variant value)
 	{
@@ -160,7 +210,8 @@ public partial class SaveManager : Node
 		}
 	}
 
-	private void Save()
+	// Writes the save file. Values already save as they change, and the main menu's Quit Game calls this too.
+	public void Save()
 	{
 		Error err = save.Save(SavePath);
 		if (err != Error.Ok) {

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="FishingLevel" format=3]
+[gd_resource type="Resource" script_class="FishingLevel" format=3 uid="uid://f2ruefb4nflk"]
 
 [ext_resource type="Script" uid="uid://vd6qyb0gg1og" path="res://Scripts/FishingLevel.cs" id="1_level"]
 [ext_resource type="Resource" uid="uid://bj8hm5651aasx" path="res://Resources/Fish/anchovy.tres" id="2_anchovy"]
@@ -24,11 +24,12 @@
 
 [resource]
 script = ExtResource("1_level")
-Fish = Array[Object]([ExtResource("2_anchovy"), ExtResource("3_bass"), ExtResource("4_bluefish"), ExtResource("5_catfish"), ExtResource("6_clownfish"), ExtResource("7_goldfish"), ExtResource("8_purplefish"), ExtResource("9_shrimp"), ExtResource("10_trout"), ExtResource("11_yellowfish"), ExtResource("12_eel"), ExtResource("13_jellyfish"), ExtResource("14_mackerel"), ExtResource("15_salmon"), ExtResource("16_koifish"), ExtResource("17_seahorse"), ExtResource("18_seaturtle"), ExtResource("19_swordfish"), ExtResource("20_shark"), ExtResource("21_goldenkoi")])
+Fish = [ExtResource("2_anchovy"), ExtResource("3_bass"), ExtResource("4_bluefish"), ExtResource("5_catfish"), ExtResource("6_clownfish"), ExtResource("7_goldfish"), ExtResource("8_purplefish"), ExtResource("9_shrimp"), ExtResource("10_trout"), ExtResource("11_yellowfish"), ExtResource("12_eel"), ExtResource("13_jellyfish"), ExtResource("14_mackerel"), ExtResource("15_salmon"), ExtResource("16_koifish"), ExtResource("17_seahorse"), ExtResource("18_seaturtle"), ExtResource("19_swordfish"), ExtResource("20_shark"), ExtResource("21_goldenkoi")]
 MaxFish = 5
 SwimSpeedMultiplier = 1.5
 BiteDelayMin = 2.5
 BiteDelayMax = 5.5
 ReactionWindow = 0.4
 PullStrength = 2.0
+HardNibbleChance = 0.3
 metadata/_custom_type_script = "uid://vd6qyb0gg1og"

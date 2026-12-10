@@ -2,19 +2,24 @@ using Godot;
 
 public partial class SceneManager : Node
 {
+	[Signal] public delegate void DebugModeChangedEventHandler(bool enabled);
+
 	// Lets any script call SceneManager.Instance.ChangeScene(...)
 	public static SceneManager Instance { get; private set; }
 
+	// Global debug toggle (F3); persists across scene transitions and works in both editor and release builds
+	public bool IsDebugMode { get; private set; }
+
 	// Keep all scene paths in one place
 	public const string MainMenu = "res://Scenes/MainMenu.tscn";
-	public const string TestLevel = "res://Scenes/TestLevel.tscn";
 	public const string FishingLevel = "res://Scenes/GoneFishing.tscn";
 	public const string HighScoresScreen = "res://Scenes/HighScoresScreen.tscn";
-	public const string FishNinja = "res://Scenes/FishNinja.tscn";
+	public const string FlyingFish = "res://Scenes/FlyingFish.tscn";
+	public const string FishCollectionScreen = "res://Scenes/FishCollectionScreen.tscn";
 
 	// Names of the two minigames. StartGame stores one in SelectedGame, and SaveManager keeps a high score list for each
 	public const string GoneFishingId = "Gone Fishing";
-	public const string FishNinjaId = "Fish Ninja";
+	public const string FlyingFishId = "Flying Fish";
 
 	// Name of the last minigame picked, so the next scene knows which game to run
 	public string SelectedGame { get; private set; } = "";
@@ -29,6 +34,30 @@ public partial class SceneManager : Node
 			return;
 		}
 		Instance = this;
+		ProcessMode = ProcessModeEnum.Always;
+	}
+
+	public override void _Input(InputEvent @event)
+	{
+		if (@event is InputEventKey key && key.Pressed && !key.Echo && key.Keycode == Key.F3) {
+			GetViewport().SetInputAsHandled();
+			ToggleDebugMode();
+		}
+	}
+
+	public void ToggleDebugMode()
+	{
+		SetDebugMode(!IsDebugMode);
+	}
+
+	public void SetDebugMode(bool enabled)
+	{
+		if (IsDebugMode == enabled) {
+			return;
+		}
+		IsDebugMode = enabled;
+		GD.Print($"Debug Mode: {(IsDebugMode ? "ON" : "OFF")}");
+		EmitSignal(SignalName.DebugModeChanged, IsDebugMode);
 	}
 
 	public void StartGame(string gameName, string path)

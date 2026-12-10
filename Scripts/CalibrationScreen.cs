@@ -33,10 +33,11 @@ public partial class CalibrationScreen : CanvasLayer
 	// Same IR camera and screen sizes WiimoteManager uses, so the math here matches its mapping
 	private static readonly Vector2 IrCameraSize = new Vector2(1023f, 767f);
 	private static readonly Vector2 ScreenSize = new Vector2(1920f, 1080f);
-	// A remote in someone's hand always jitters a little, so a pointer that hasn't moved for this long means the remote can't see the sensor bar
-	private const ulong SignalTimeoutMs = 500;
+	// Divisor for finding midpoints/centers
+	private const float MidpointDivisor = 2f;
+	// Minimum number of target samples needed to fit a linear calibration
+	private const int MinCalibrationTargets = 2;
 
-	// Assigned in the Inspector
 	[Export] private Control targetMarker;
 	[Export] private Control checkMarker;
 	[Export] private Label instructionsLabel;
@@ -48,6 +49,7 @@ public partial class CalibrationScreen : CanvasLayer
 
 	private WiimoteManager wiimote;
 	private CanvasLayer cursorLayer;
+	private CursorNode cursorNode;
 	private Vector2[] targets;
 	private Vector2[] recorded;
 	private int index;
@@ -59,8 +61,6 @@ public partial class CalibrationScreen : CanvasLayer
 	private Vector2 newCenterOffset;
 	private ulong lastPressFrame = ulong.MaxValue;
 	private bool usingRemote;
-	private Vector2 lastRemoteCursor;
-	private ulong lastRemoteMoveMs;
 	// Checks all the slots are filled and the WiimoteManager autoload is present, then sets up the targets and starts capturing. Also remembers the current calibration for retry and cancel while subscribing to WiimoteManager's A button event.
 	public override void _Ready()
 	{
@@ -76,10 +76,11 @@ public partial class CalibrationScreen : CanvasLayer
 			return;
 		}
 		cursorLayer = GetTree().Root.GetNodeOrNull<CanvasLayer>("Cursor");
+		cursorNode = GetTree().Root.GetNodeOrNull<CursorNode>("Cursor/CursorNode");
 
-		// WiimoteManager's cursor position stays at (0, 0) until a remote sends a reading
-		usingRemote = wiimote.CursorPosition != Vector2.Zero;
-		lastRemoteCursor = wiimote.CursorPosition;
+		// Stay in Wiimote mode whenever the remote is connected and active in Wiimote
+		// control mode, even before the player has aimed at the sensor bar.
+		usingRemote = IsRemoteModeActive();
 
 		oldSensitivity = wiimote.Sensitivity;
 		oldCenterOffset = wiimote.CenterOffset;
@@ -91,22 +92,24 @@ public partial class CalibrationScreen : CanvasLayer
 			new Vector2(size.X - CornerInset, CornerInset),
 			new Vector2(size.X - CornerInset, size.Y - CornerInset),
 			new Vector2(CornerInset, size.Y - CornerInset),
-			size / 2,
+			size / MidpointDivisor,
 		};
 		recorded = new Vector2[targets.Length];
 		checkTarget = size * CheckTargetSpot;
+		retryButton.MouseEntered += OnButtonMouseEntered;
+		acceptButton.MouseEntered += OnButtonMouseEntered;
 
 		StartCapture();
 	}
-	// Unsubscribe from WiimoteManager's A button event and restore the crosshair when leaving the scene tree
+	// Unsubscribe from WiimoteManager's A button event and ensure the crosshair stays visible when leaving the scene tree
 	public override void _ExitTree()
 	{
 		if (wiimote != null) {
 			wiimote.OnWiimoteAClicked -= OnAPressed;
 		}
-		SetCrosshairVisible(true);
+		EnsureCrosshairVisible();
 	}
-	// Handle left click and E key as A, and Escape key as back. The buttons are picked with A wherever the pointer is, so a real remote can use them too.
+	// Handle left click and E key as A, and Escape key as back. The buttons are picked with A wherever the pointer is, so a remote can use them too.
 	public override void _Input(InputEvent @event)
 	{
 		if (wiimote == null) {
@@ -121,37 +124,33 @@ public partial class CalibrationScreen : CanvasLayer
 			Cancel();
 		}
 	}
+
 	public override void _Process(double delta)
 	{
-		// Remember when the remote's pointer last moved, to tell when it can't see the sensor bar (see SignalTimeoutMs)
-		if (usingRemote && wiimote.CursorPosition != lastRemoteCursor) {
-			lastRemoteCursor = wiimote.CursorPosition;
-			lastRemoteMoveMs = Time.GetTicksMsec();
-		}
-
-		// Live preview of where the new calibration puts the pointer
-		if (step == Step.Checking && TryReadRawIr(out Vector2 raw)) {
-			MoveMarker(checkMarker, MapIrToScreen(raw, newSensitivity, newCenterOffset));
-		}
+		UpdateInputMode();
 	}
 
-	// Fits the sensitivity and center offset that make MapIrToScreen send each recorded reading as close as possible to its target.
+	// Fits the sensitivity and center offset that make MapIrToScreen send each recorded X-flipped IR midpoint as close as possible to its target.
 	// Returns false if the readings can't produce a usable calibration.
 	public static bool TrySolve(Vector2[] rawIr, Vector2[] screenTargets, out Vector2 sensitivity, out Vector2 centerOffset)
 	{
 		sensitivity = Vector2.One;
 		centerOffset = Vector2.Zero;
+		if (rawIr == null || screenTargets == null) {
+			return false;
+		}
 		int count = rawIr.Length;
-		if (count < 2 || count != screenTargets.Length) {
+		if (count < MinCalibrationTargets || count != screenTargets.Length) {
 			return false;
 		}
 
-		// MapIrToScreen is a straight line on the mirrored reading: screen = mirrored * slope + intercept
+		// WiimoteManager.RawIrMidpoint is already X-flipped (1023 - xMidpoint), so MapIrToScreen
+		// is a straight line directly on rawIr: screen = rawIr * slope + intercept.
 		Vector2 camera = IrCameraSize;
 		Vector2 meanIr = Vector2.Zero;
 		Vector2 meanScreen = Vector2.Zero;
 		for (int i = 0; i < count; i++) {
-			meanIr += Mirror(rawIr[i]);
+			meanIr += rawIr[i];
 			meanScreen += screenTargets[i];
 		}
 		meanIr /= count;
@@ -160,7 +159,7 @@ public partial class CalibrationScreen : CanvasLayer
 		Vector2 covariance = Vector2.Zero;
 		Vector2 variance = Vector2.Zero;
 		for (int i = 0; i < count; i++) {
-			Vector2 ir = Mirror(rawIr[i]) - meanIr;
+			Vector2 ir = rawIr[i] - meanIr;
 			covariance += ir * (screenTargets[i] - meanScreen);
 			variance += ir * ir;
 		}
@@ -174,7 +173,7 @@ public partial class CalibrationScreen : CanvasLayer
 
 		// Turn the line back into WiimoteManager's terms
 		Vector2 pixelsPerCameraUnit = ScreenSize / camera;
-		Vector2 cameraCenter = camera / 2;
+		Vector2 cameraCenter = camera / MidpointDivisor;
 		sensitivity = slope / pixelsPerCameraUnit;
 		centerOffset = cameraCenter * pixelsPerCameraUnit * (Vector2.One - sensitivity) - intercept;
 
@@ -182,26 +181,13 @@ public partial class CalibrationScreen : CanvasLayer
 		return sensitivity.X > 0f && sensitivity.Y > 0f && sensitivity.IsFinite() && centerOffset.IsFinite();
 	}
 
-	// The camera sees the screen mirrored left to right; MapIrToScreen flips X back the same way
-	private static Vector2 Mirror(Vector2 rawIr)
-	{
-		return new Vector2(IrCameraSize.X - rawIr.X, rawIr.Y);
-	}
-
-	// Same math as WiimoteManager's reading loop: turns a raw IR reading into a screen position
+	// Same math as WiimoteManager.ParseIrPointer(): RawIrMidpoint already flips X so moving
+	// the remote right increases X, so map it directly without double-flipping.
 	private static Vector2 MapIrToScreen(Vector2 rawIr, Vector2 sensitivity, Vector2 centerOffset)
 	{
-		Vector2 cameraCenter = IrCameraSize / 2;
-		Vector2 centered = (Mirror(rawIr) - cameraCenter) * sensitivity;
+		Vector2 cameraCenter = IrCameraSize / MidpointDivisor;
+		Vector2 centered = (rawIr - cameraCenter) * sensitivity;
 		return (centered + cameraCenter) / IrCameraSize * ScreenSize - centerOffset;
-	}
-
-	// MapIrToScreen run backwards: the raw IR reading that WiimoteManager turned into this screen position
-	private static Vector2 ScreenToIr(Vector2 screenPosition, Vector2 sensitivity, Vector2 centerOffset)
-	{
-		Vector2 cameraCenter = IrCameraSize / 2;
-		Vector2 centered = (screenPosition + centerOffset) / ScreenSize * IrCameraSize - cameraCenter;
-		return Mirror(centered / sensitivity + cameraCenter);
 	}
 
 	// Called once at startup (by PauseMenu) so players don't need to recalibrate every time they play
@@ -219,29 +205,32 @@ public partial class CalibrationScreen : CanvasLayer
 		wiimote.CenterOffset = centerOffset;
 	}
 
-	// Turns a screen position into the raw IR reading the pretend remote would give: mirrored left to right like the real camera, squeezed into part of its view and shifted
+	// Turns a screen position into a simulated X-flipped IR midpoint matching
+	// WiimoteManager.RawIrMidpoint, squeezed into part of the camera view and shifted.
 	private static Vector2 SimulatedIr(Vector2 screenPosition)
 	{
 		Vector2 camera = IrCameraSize;
 		Vector2 screen = ScreenSize;
-		Vector2 fromCenter = (screenPosition - screen / 2) / screen * camera * SimulatedRange;
-		return new Vector2(camera.X / 2 - fromCenter.X, camera.Y / 2 + fromCenter.Y) + SimulatedShift;
+		Vector2 fromCenter = (screenPosition - screen / MidpointDivisor) / screen * camera * SimulatedRange;
+		return camera / MidpointDivisor + fromCenter + SimulatedShift;
 	}
 	// Starts the capture step, restoring the old calibration and showing the first target. The player points at each target in turn and presses A to record it.
 	private void StartCapture()
 	{
 		step = Step.Capturing;
 		index = 0;
-		ApplyCalibration(wiimote, oldSensitivity, oldCenterOffset);
+		if (usingRemote) {
+			ApplyCalibration(wiimote, oldSensitivity, oldCenterOffset);
+		}
 
-		// With a real remote, hide the crosshair so the player points the remote itself at each target instead of steering an uncalibrated crosshair onto it. 
-		// With the mouse, the crosshair is where the "remote" points, so it stays.
-		SetCrosshairVisible(!usingRemote);
+		// Keep the virtual crosshair visible during capture as well as Check/Done so the player
+		// always has live aiming feedback while the OS cursor is hidden.
+		EnsureCrosshairVisible();
 
 		if (usingRemote) {
 			instructionsLabel.Text = "Point the Wii Remote at the center of each target and press A.";
 		} else {
-			instructionsLabel.Text = "No Wii Remote found, so the mouse stands in for it. Point at the center of each target and click (or press E).";
+			instructionsLabel.Text = "Mouse mode active (no active Wii Remote input). Point at the center of each target and click (or press E).";
 		}
 		resultLabel.Text = "";
 		checkMarker.Visible = false;
@@ -280,6 +269,7 @@ public partial class CalibrationScreen : CanvasLayer
 			return;
 		}
 
+		AudioManager.Instance?.PlaySFX(AudioManager.Calibrating);
 		resultLabel.Text = "";
 		recorded[index] = raw;
 		index++;
@@ -297,15 +287,17 @@ public partial class CalibrationScreen : CanvasLayer
 		}
 		StartCheck();
 	}
-	// Applies the new calibration and shows the check target. The player points at it and presses A to see how close the pointer lands.
+	// Applies the new calibration and shows the check target. CursorNode renders the single calibrated crosshair.
 	private void StartCheck()
 	{
 		step = Step.Checking;
-		ApplyCalibration(wiimote, newSensitivity, newCenterOffset);
-		SetCrosshairVisible(true);
+		if (usingRemote) {
+			ApplyCalibration(wiimote, newSensitivity, newCenterOffset);
+		}
+		EnsureCrosshairVisible();
 
 		MoveMarker(targetMarker, checkTarget);
-		checkMarker.Visible = true;
+		checkMarker.Visible = false;
 		instructionsLabel.Text = "Last step: point at the target and press A to check the calibration.";
 		progressLabel.Text = "Check";
 	}
@@ -317,6 +309,7 @@ public partial class CalibrationScreen : CanvasLayer
 			return;
 		}
 
+		AudioManager.Instance?.PlaySFX(AudioManager.Calibrating);
 		float miss = MapIrToScreen(raw, newSensitivity, newCenterOffset).DistanceTo(checkTarget);
 		if (miss <= CheckTolerance) {
 			resultLabel.Text = $"Looks good! The pointer landed {miss:0} pixels from the target.";
@@ -332,47 +325,107 @@ public partial class CalibrationScreen : CanvasLayer
 		step = Step.Done;
 		buttonRow.Visible = true;
 		acceptButton.Visible = canAccept;
-		// A failed calibration skips the check step, so the crosshair could still be hidden; the player needs it to aim at the buttons
-		SetCrosshairVisible(true);
+		EnsureCrosshairVisible();
 	}
 
-	// The buttons are picked with A wherever the pointer is, so a real remote can use them too
+	// The buttons are picked with A wherever the visible crosshair is.
 	private void PressButtonUnderPointer()
 	{
-		Vector2 pointer = GetPointer();
+		Vector2 pointer = GetUiPointer();
 		if (retryButton.IsVisibleInTree() && retryButton.GetGlobalRect().HasPoint(pointer)) {
+			AudioManager.Instance?.PlaySFX(AudioManager.MenuClick);
 			StartCapture();
 		} else if (acceptButton.IsVisibleInTree() && acceptButton.GetGlobalRect().HasPoint(pointer)) {
 			Accept();
 		}
 	}
-	// Saves the new calibration in SaveManager and emits the Finished signal with true. The scene that opened the calibration screen can then close it and return to the pause menu.
+
+	private static void OnButtonMouseEntered()
+	{
+		AudioManager.Instance?.PlaySFX(AudioManager.MenuHover);
+	}
+	// Returns true only when the Wii Remote is connected, streaming packets, and in Wiimote control mode.
+	private bool IsRemoteModeActive()
+	{
+		return wiimote != null
+			&& wiimote.IsWiimoteActive
+			&& wiimote.CurrentControlMode == WiimoteManager.ControlMode.Wiimote;
+	}
+
+	// Polls for live transitions between Wiimote and Keyboard/Mouse mode (Home, F8, or disconnect/reconnect)
+	// and restarts the calibration run so real IR readings and simulated mouse readings are never mixed.
+	private void UpdateInputMode()
+	{
+		if (wiimote == null || targets == null || recorded == null) {
+			return;
+		}
+
+		bool remoteNow = IsRemoteModeActive();
+		if (remoteNow == usingRemote) {
+			return;
+		}
+
+		usingRemote = remoteNow;
+		if (wiimote != null) {
+			ApplyCalibration(wiimote, oldSensitivity, oldCenterOffset);
+		}
+		if (recorded != null) {
+			System.Array.Clear(recorded);
+		}
+		newSensitivity = Vector2.One;
+		newCenterOffset = Vector2.Zero;
+
+		StartCapture();
+		resultLabel.Text = usingRemote
+			? "Switched to Wii Remote mode. Calibration restarted."
+			: "Switched to Mouse mode. Calibration restarted.";
+	}
+
+	// Saves the new calibration in SaveManager when calibrating with an active Wiimote and emits the Finished signal with true.
+	// Mouse simulation skips saving so it never overwrites a real Wiimote calibration.
 	private void Accept()
 	{
-		if (SaveManager.Instance != null) {
-			SaveManager.Instance.WiimoteSensitivity = newSensitivity;
-			SaveManager.Instance.WiimoteCenterOffset = newCenterOffset;
+		AudioManager.Instance?.PlaySFX(AudioManager.CalibrationComplete);
+		if (usingRemote && IsRemoteModeActive()) {
+			ApplyCalibration(wiimote, newSensitivity, newCenterOffset);
+			if (SaveManager.Instance != null) {
+				SaveManager.Instance.WiimoteSensitivity = newSensitivity;
+				SaveManager.Instance.WiimoteCenterOffset = newCenterOffset;
+			}
 		}
 		EmitSignal(SignalName.Finished, true);
 	}
-	// Restores the old calibration and emits the Finished signal with false. The scene that opened the calibration screen can then close it and return to the pause menu.
+	// Restores the old calibration when using a Wiimote and emits the Finished signal with false.
 	private void Cancel()
 	{
-		ApplyCalibration(wiimote, oldSensitivity, oldCenterOffset);
+		if (usingRemote && wiimote != null) {
+			ApplyCalibration(wiimote, oldSensitivity, oldCenterOffset);
+		}
 		EmitSignal(SignalName.Finished, false);
 	}
-	// Reads the current raw IR reading from the WiimoteManager. If no Wiimote is connected, it simulates a reading based on where the mouse pointer is. Returns true if a reading was obtained, false if the Wiimote can't see the sensor bar.
+	// Reads HasIrTracking and RawIrMidpoint directly from WiimoteManager so holding steady on a target never triggers
+	// a false timeout and StartCheck() calibration updates cannot race against inverse screen math.
 	private bool TryReadRawIr(out Vector2 raw)
 	{
 		if (usingRemote) {
-			// WiimoteManager only shares the screen position, so work back to the raw reading it came from
-			raw = ScreenToIr(wiimote.CursorPosition, wiimote.Sensitivity, wiimote.CenterOffset);
-			return Time.GetTicksMsec() - lastRemoteMoveMs < SignalTimeoutMs;
+			if (!IsRemoteModeActive() || !wiimote.HasIrTracking) {
+				raw = Vector2.Zero;
+				return false;
+			}
+			raw = wiimote.RawIrMidpoint;
+			return true;
 		}
 		raw = SimulatedIr(GetPointer());
 		return true;
 	}
-	// Returns the current pointer position in screen coordinates.
+	// Hit-test UI buttons against the smoothed CursorNode crosshair so clicks match what the player sees.
+	private Vector2 GetUiPointer()
+	{
+		if (cursorNode != null) {
+			return cursorNode.ScreenPosition;
+		}
+		return GetPointer();
+	}
 	private Vector2 GetPointer()
 	{
 		if (InputManager.Instance != null) {
@@ -383,14 +436,17 @@ public partial class CalibrationScreen : CanvasLayer
 	// Moves a marker to the given screen position and makes it visible. The marker's position is its top left corner, so the center is adjusted to match the given position.
 	private static void MoveMarker(Control marker, Vector2 center)
 	{
-		marker.Position = center - marker.Size / 2;
+		marker.Position = center - marker.Size / MidpointDivisor;
 		marker.Visible = true;
 	}
-	// Shows or hides the crosshair layer. The crosshair is hidden during capture with a real remote so the player points the remote itself at each target instead of steering an uncalibrated crosshair onto it. With the mouse, the crosshair is where the "remote" points, so it stays.
-	private void SetCrosshairVisible(bool visible)
+	// Keeps the global Cursor CanvasLayer and CursorNode visible across every calibration phase.
+	private void EnsureCrosshairVisible()
 	{
 		if (cursorLayer != null) {
-			cursorLayer.Visible = visible;
+			cursorLayer.Visible = true;
+		}
+		if (cursorNode != null) {
+			cursorNode.Visible = true;
 		}
 	}
 }

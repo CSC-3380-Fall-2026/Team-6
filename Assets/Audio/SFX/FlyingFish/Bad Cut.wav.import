@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://bjov5r5yc4rom"
+path="res://.godot/imported/Bad Cut.wav-8d1dcd75ff53a5bec3e0e423e38c95cd.sample"
+
+[deps]
+
+source_file="res://Assets/Audio/SFX/FlyingFish/Bad Cut.wav"
+dest_files=["res://.godot/imported/Bad Cut.wav-8d1dcd75ff53a5bec3e0e423e38c95cd.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

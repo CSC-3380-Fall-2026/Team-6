@@ -6,24 +6,25 @@ using System.Linq;
 
 // Shows the top runs for both games side by side.
 // Point the crosshair at Back and press A, or just press B, to go back.
-// In debug builds, 1 and 2 add a random Gone Fishing or Fish Ninja score so the page can be tested before the games have endings.
+// When Debug Mode (F3) is enabled, 1 and 2 add a random Gone Fishing or Flying Fish score so the page can be tested.
 public partial class HighScoresScreen : Control
 {
 	// Assigned in the Inspector so the nodes can be moved or renamed in the scene.
 	// Each table's first row (the column headings) is set up in the scene, and the score rows are added under it.
 	[Export] private GridContainer goneFishingTable;
-	[Export] private GridContainer fishNinjaTable;
+	[Export] private GridContainer flyingFishTable;
 	[Export] private Button backButton;
 	[Export] private Label debugLabel;
 
 	private WiimoteManager wiimote;
+	private bool startedPondAmbience;
+	private bool startedOceanAmbience;
 
 	public override void _Ready()
 	{
-		// Same track as the main menu, so it keeps playing instead of restarting
-		AudioManager.Instance?.PlayMusic(AudioManager.MenuMusic);
+		ApplyEntryAudio();
 
-		if (goneFishingTable == null || fishNinjaTable == null || backButton == null || debugLabel == null) {
+		if (goneFishingTable == null || flyingFishTable == null || backButton == null || debugLabel == null) {
 			GD.PushError("HighScoresScreen: assign the tables, BackButton and DebugLabel in the Inspector");
 			return;
 		}
@@ -32,16 +33,56 @@ public partial class HighScoresScreen : Control
 		wiimote = GetTree().Root.GetNodeOrNull<WiimoteManager>("WiimoteManager");
 		if (wiimote != null) {
 			wiimote.OnWiimoteBClicked += OnBPressed;
+			wiimote.OnWiimote1Clicked += OnOnePressed;
+			wiimote.OnWiimote2Clicked += OnTwoPressed;
 		}
 
-		debugLabel.Visible = OS.IsDebugBuild();
+		debugLabel.Visible = IsDebugMode;
+		if (SceneManager.Instance != null) {
+			SceneManager.Instance.DebugModeChanged += OnDebugModeChanged;
+		}
 		ShowScores();
 	}
 
+	//memory cleanup
 	public override void _ExitTree()
 	{
+		StopEntryAmbience();
+		if (SceneManager.Instance != null) {
+			SceneManager.Instance.DebugModeChanged -= OnDebugModeChanged;
+		}
 		if (wiimote != null) {
 			wiimote.OnWiimoteBClicked -= OnBPressed;
+			wiimote.OnWiimote1Clicked -= OnOnePressed;
+			wiimote.OnWiimote2Clicked -= OnTwoPressed;
+		}
+	}
+
+	private void ApplyEntryAudio()
+	{
+		string previousScene = SceneManager.Instance?.PreviousScene;
+		if (previousScene == SceneManager.FishingLevel) {
+			AudioManager.Instance?.StopMusic();
+			AudioManager.Instance?.StartPondAmbience();
+			startedPondAmbience = true;
+		} else if (previousScene == SceneManager.FlyingFish) {
+			AudioManager.Instance?.StopMusic();
+			AudioManager.Instance?.StartOceanAmbience();
+			startedOceanAmbience = true;
+		} else {
+			AudioManager.Instance?.PlayMusic(AudioManager.MenuMusic);
+		}
+	}
+
+	private void StopEntryAmbience()
+	{
+		if (startedPondAmbience) {
+			AudioManager.Instance?.StopPondAmbience();
+			startedPondAmbience = false;
+		}
+		if (startedOceanAmbience) {
+			AudioManager.Instance?.StopOceanAmbience();
+			startedOceanAmbience = false;
 		}
 	}
 
@@ -50,11 +91,14 @@ public partial class HighScoresScreen : Control
 		if (@event.IsActionPressed("back")) {
 			GetViewport().SetInputAsHandled();
 			GoBack();
-		} else if (OS.IsDebugBuild() && @event is InputEventKey key && key.Pressed && !key.Echo) {
+		} else if (@event is InputEventKey key && key.Pressed && !key.Echo) {
+			if (!IsDebugMode) {
+				return;
+			}
 			if (key.Keycode == Key.Key1) {
 				AddRandomScore(SceneManager.GoneFishingId);
 			} else if (key.Keycode == Key.Key2) {
-				AddRandomScore(SceneManager.FishNinjaId);
+				AddRandomScore(SceneManager.FlyingFishId);
 			}
 		}
 	}
@@ -62,7 +106,7 @@ public partial class HighScoresScreen : Control
 	private void ShowScores()
 	{
 		FillTable(goneFishingTable, SaveManager.Instance.GetHighScores(SceneManager.GoneFishingId));
-		FillTable(fishNinjaTable, SaveManager.Instance.GetHighScores(SceneManager.FishNinjaId));
+		FillTable(flyingFishTable, SaveManager.Instance.GetHighScores(SceneManager.FlyingFishId));
 	}
 
 	// Rebuilds the rows under the headings. Every rank is shown, with dashes until a run fills it.
@@ -107,6 +151,32 @@ public partial class HighScoresScreen : Control
 		return date;
 	}
 
+	private static bool IsDebugMode => SceneManager.Instance?.IsDebugMode ?? false;
+
+	private void OnDebugModeChanged(bool enabled)
+	{
+		if (debugLabel != null) {
+			debugLabel.Visible = enabled;
+		}
+	}
+
+	// Debug Mode: the remote's 1 and 2 buttons add a random Gone Fishing or Flying Fish score
+	private void OnOnePressed()
+	{
+		if (!IsDebugMode) {
+			return;
+		}
+		AddRandomScore(SceneManager.GoneFishingId);
+	}
+
+	private void OnTwoPressed()
+	{
+		if (!IsDebugMode) {
+			return;
+		}
+		AddRandomScore(SceneManager.FlyingFishId);
+	}
+
 	// Debug only: stands in for a game ending, with a random score and run length
 	private void AddRandomScore(string gameId)
 	{
@@ -128,6 +198,6 @@ public partial class HighScoresScreen : Control
 	// Returns to whichever screen opened this one
 	private void GoBack()
 	{
-		SceneManager.Instance.ChangeScene(SceneManager.Instance.PreviousScene);
+		SceneManager.Instance.ChangeScene(SceneManager.MainMenu);
 	}
 }

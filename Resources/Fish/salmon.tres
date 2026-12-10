@@ -9,10 +9,11 @@
 script = ExtResource("1_p1hr3")
 FishName = "Salmon"
 GoneFishingSprite = ExtResource("3_qkn5s")
-FishNinjaSprite = ExtResource("2_0bk3u")
-FishNinjaCutSprite = ExtResource("1_ph1tc")
+FlyingFishSprite = ExtResource("2_0bk3u")
+FlyingFishCutSprite = ExtResource("1_ph1tc")
 Points = 25
 Speed = 120.0
+Scale = 1.75
 Rarity = 1
 NoticeChance = 0.25
 BiteDelay = 1.5

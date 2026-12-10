@@ -59,6 +59,21 @@ public partial class Fish : Area2D
     // While true the fish keeps animating but stops wandering and aging, so BiteController can steer it
     public bool IsBiting { get; set; }
 
+    // half of the fish's length on screen, after its sprite scale
+    // spawner uses it to keep whole fish in water, don't clip outside pond
+    public float HalfLength
+    {
+        get
+        {
+            if (_sprite == null || _sprite.Texture == null)
+            {
+                return 0f;
+            }
+            // frame sare square, so strip's height equals length
+            return _sprite.Texture.GetHeight() * _sprite.Scale.Y * Scale.Y / 2f;
+        }
+    }
+
     public override void _Ready()
     {
         ProcessMode = ProcessModeEnum.Pausable;
@@ -160,6 +175,8 @@ public partial class Fish : Area2D
             //loop the animation
             _sprite.Frame = 0;
         }
+
+        Scale = Vector2.One  * data.Scale; // scale fish sprite
         
     }
     // Steps through the horizontal sprite sheet frames at the configured FPS rate

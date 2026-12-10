@@ -11,10 +11,13 @@ public partial class FishingRod : Node2D
 	[Signal] public delegate void CastFailedEventHandler(Vector2 aimPosition);
 	[Signal] public delegate void ReelFinishedEventHandler();
 	[Signal] public delegate void FishBitEventHandler(FishData fish); // carries the biting fish's data for reeling in
+	// fired when caught fish drops out of bottom of screen and its points are added
+	// dropPosition is where it left the screen, so popups can appear there
+	[Signal] public delegate void FishCaughtEventHandler(FishData fish, int points, Vector2 dropPosition);
 
 	[Export] private Polygon2D _waterShape;
-	[Export] private CursorNode _cursorNode;
 	[Export] private GameHud _hud;
+	private CursorNode _cursorNode;
 
 	// defaults loaded automatically
 	[Export] private Texture2D[] _rodTextures;
@@ -82,7 +85,9 @@ public partial class FishingRod : Node2D
 	private bool _fishHooked = false;
 	private bool _canReel = false;
 	private Fish _hookedFish;
-
+	//Prevents the fishing rod from using the 'A' input used to open the level.
+	private const float StartupInputLockoutSeconds = 0.25f;
+	private float _inputLockoutTimer = StartupInputLockoutSeconds;
 	public override void _Ready()
 	{
 		LoadDefaultTexturesIfMissing();
@@ -90,6 +95,7 @@ public partial class FishingRod : Node2D
 		BuildNodes();
 		SetColumn(2);
 
+		_cursorNode = GetTree().Root.GetNodeOrNull<CursorNode>("Cursor/CursorNode");
 		if (_cursorNode != null)
 		{
 			_cursorNode.PrimaryPressed += OnPrimaryPressed;
@@ -97,21 +103,38 @@ public partial class FishingRod : Node2D
 		}
 		else
 		{
-			GD.PushWarning("FishingRod: no CursorNode assigned in the Inspector, casting won't work.");
+			GD.PushWarning("FishingRod: Cursor/CursorNode autoload not found, casting won't work.");
+		}
+
+		WiimoteManager wiimote = GetTree().Root.GetNodeOrNull<WiimoteManager>("WiimoteManager");
+		
+		if (wiimote != null)
+		{
+			wiimote.OnWiimoteAClicked += OnWiimoteAPressed;
 		}
 	}
 
 	public override void _ExitTree()
 	{
-		if (_cursorNode != null)
+		if (_cursorNode != null && GodotObject.IsInstanceValid(_cursorNode))
 		{
 			_cursorNode.PrimaryPressed -= OnPrimaryPressed;
 			_cursorNode.PrimaryReleased -= OnPrimaryReleased;
+		}
+
+		WiimoteManager wiimote = GetTree().Root.GetNodeOrNull<WiimoteManager>("WiimoteManager");
+		if (wiimote != null)
+		{
+			wiimote.OnWiimoteAClicked -= OnWiimoteAPressed;
 		}
 	}
 
 	public override void _Process(double delta)
 	{
+		if (_inputLockoutTimer > 0f)
+		{
+			_inputLockoutTimer -= (float)delta;
+		}
 		switch (State)
 		{
 			case RodState.Idle:
@@ -143,18 +166,22 @@ public partial class FishingRod : Node2D
 	// INPUT
 	private void OnPrimaryPressed(Vector2 _screenPosition)
 	{
+		//prevents casting before the game has even begun.
+		if (_inputLockoutTimer > 0f || GetTree().Paused)
+		{
+			return;
+		}
+
 		// can only cast when line is fully reeled in
 		if (State == RodState.Idle)
 		{
-			Vector2 aim = _cursorNode.GlobalPosition;
-
-			if (IsOverWater(aim))
+			if (IsOverWater(_screenPosition))
 			{
-				StartCast(aim);
+				StartCast(_screenPosition);
 			}
 			else
 			{
-				FailCast(aim);
+				FailCast(_screenPosition);
 			}
 			
 			return;
@@ -176,6 +203,18 @@ public partial class FishingRod : Node2D
 		// Reel progress only increases while A is held.
 	}
 
+
+	// --- NEW WIIMOTE BRIDGE METHOD ---
+	private void OnWiimoteAPressed()
+	{
+		// Grab the WiimoteManager to get the current aiming cursor position
+		WiimoteManager wiimote = GetTree().Root.GetNodeOrNull<WiimoteManager>("WiimoteManager");
+		if (wiimote != null)
+		{
+			Vector2 aim = wiimote.CurrentAimPosition;
+			OnPrimaryPressed(aim);
+		}
+	}
 	// CASTING
 	private void StartCast(Vector2 target)
 	{
@@ -186,6 +225,7 @@ public partial class FishingRod : Node2D
 
 	private void LaunchBobber(Vector2 target)
 	{
+		AudioManager.Instance?.PlaySFX(AudioManager.Cast);
 		Vector2 start = GetTipGlobalPosition();
 		float distance = start.DistanceTo(target);
 		float duration = Mathf.Max(0.25f, distance / _flightSpeed);
@@ -204,6 +244,7 @@ public partial class FishingRod : Node2D
 
 	private void Land(Vector2 target)
 	{
+		AudioManager.Instance?.PlaySFX(AudioManager.BobberSplash);
 		_landedPosition = target;
 		_timeInWater = 0f;
 		_bobTime = 0f;
@@ -215,6 +256,7 @@ public partial class FishingRod : Node2D
 
 	private void FailCast(Vector2 aim)
 	{
+		AudioManager.Instance?.PlaySFX(AudioManager.CannotCast);
 		// wiggle so players knows click registered but didn't work
 		_activeTween?.Kill();
 		_activeTween = CreateTween();
@@ -261,6 +303,10 @@ public partial class FishingRod : Node2D
 	// REELING
 	private void StartReel()
 	{
+		if (IsInstanceValid(_hookedFish))
+		{
+			AudioManager.Instance?.PlaySFX(AudioManager.Catch);
+		}
 		SetState(RodState.Reeling);
 
 		Vector2 from = _bobber.GlobalPosition;
@@ -327,6 +373,7 @@ public partial class FishingRod : Node2D
 				{
 					_hud.AddScore(points);
 				}
+				EmitSignal(SignalName.FishCaught, caughtFish.Data, points, new Vector2(fishStart.X, GetViewportRect().End.Y));
 				
 				GD.Print($"Awarded {points} points!");
 				
@@ -341,6 +388,21 @@ public partial class FishingRod : Node2D
 
 
 	// HELPERS
+	// called by BiteController when player didn't reel in fast enough
+	// fish lets go and line reels back in empty
+	public void FishEscaped()
+	{
+		if (State != RodState.Bite)
+		{
+			return;
+		}
+
+		_hookedFish = null;
+		_fishHooked = false;
+		_canReel = false;
+		StartReel(); // with no hooked fish, this just brings bobber back to rod
+	}
+	
 	private void SetState(RodState newState)
 	{
 		State = newState;

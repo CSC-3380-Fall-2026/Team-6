@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://exnclp6nqcmk"
+path="res://.godot/imported/Flying Fish 2 - Fanfare .mp3-0f54e903e57309a4d1eb1e2e3b933a86.mp3str"
+
+[deps]
+
+source_file="res://Assets/Audio/Music/Flying Fish 2 - Fanfare .mp3"
+dest_files=["res://.godot/imported/Flying Fish 2 - Fanfare .mp3-0f54e903e57309a4d1eb1e2e3b933a86.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

@@ -4,6 +4,7 @@ using System;
 public partial class FishingLevelManager : Node
 {
     [Signal] public delegate void LevelChangedEventHandler(int level);
+    [Signal] public delegate void EndlessStartedEventHandler();
 
     [Export] private GameHud _hud;
     [Export] private FishSpawner _fishSpawner;
@@ -24,6 +25,7 @@ public partial class FishingLevelManager : Node
     [Export] private string _finishedMessage = "You mastered the pond!"; // message after level 4 completed
     [Export] private string _finishedStatsMessage = "Score: {0}     Time: {1}";
     [Export] private float _finishedBannerDuration = 4f; // final popup stays longer so player can read score
+    [Export] private string _endlessMessage = "Endless Mode!";
 
     [ExportGroup("Testing")]
     [Export] private int _debugPoints = 50;
@@ -40,11 +42,12 @@ public partial class FishingLevelManager : Node
     // score the current level started at
     // otherwise previous level's target
     public int PreviousTarget => CurrentLevel == FirstLevel ? StartingScore : _scoreTargets[CurrentLevel - 2];
+    public bool IsEndless { get; private set; } = false;
 
     private bool _changingLevel = false; //true while banner is up so target isn't reached twice
     private bool _runOver = false;
     private int _lastShownScore = -1; // only rewrite level label when score changes
-
+    private WiimoteManager wiimote;
     public override void _Ready()
     {
         ProcessMode = ProcessModeEnum.Always; // keep running while game is paused
@@ -70,8 +73,21 @@ public partial class FishingLevelManager : Node
             _statsLabel.Visible = false;
         }
         UpdateLevelLabel();
+        //INTENDED FOR DEBUG ONLY. Press '-' to add points from the wii remote.
+        //K still works as an option for debug.
+        wiimote = GetTree().Root.GetNodeOrNull<WiimoteManager>("WiimoteManager");
+        if (wiimote != null)
+        {
+            wiimote.OnWiimoteMinusClicked += OnWiimoteDebugScore;
+        }
     }
-
+    public override void _ExitTree()
+    {
+        if (wiimote != null)
+        {
+            wiimote.OnWiimoteMinusClicked -= OnWiimoteDebugScore;
+        }
+    }
     public override void _Process(double delta)
     {
         // pause menu and level-up banner both pause the game
@@ -86,7 +102,7 @@ public partial class FishingLevelManager : Node
         {
             UpdateLevelLabel();
         }
-        if (score >= CurrentTarget)
+        if (score >= CurrentTarget && !IsEndless)
         {
             CompleteLevel();
         }
@@ -97,7 +113,7 @@ public partial class FishingLevelManager : Node
     // (also delete _debugPoints and "Testing" export group at top of file)
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (!OS.IsDebugBuild() || GetTree().Paused)
+        if (!(SceneManager.Instance?.IsDebugMode ?? false) || GetTree().Paused)
         {
             return;
         }
@@ -108,10 +124,23 @@ public partial class FishingLevelManager : Node
     }
 
     // ends run and goes to results screen with score
-    // called when last level is finished OR pause menu Back To Home button
+    // called when last level is finished
     public void EndRun()
     {
         if (_runOver)
+        {
+            return;
+        }
+        SaveScore();
+        GetTree().Paused = false;
+        SceneManager.Instance.ChangeScene(SceneManager.HighScoresScreen);
+    }
+
+    // saves run to high score list, once per run
+    // also called by the pause menu when the player leaves early
+    public void SaveScore()
+    {
+        if (_runOver || _hud == null)
         {
             return;
         }
@@ -119,11 +148,7 @@ public partial class FishingLevelManager : Node
 
         int score = _hud.GetScore();
         float timePlayed = (float)_hud.GetElapsedTime();
-        GetTree().Paused = false;
-
-        // saves run to high score list
         SaveManager.Instance.SubmitScore(SceneManager.GoneFishingId, score, timePlayed);
-        SceneManager.Instance.ChangeScene(SceneManager.HighScoresScreen);
     }
 
     // LEVELS
@@ -142,10 +167,11 @@ public partial class FishingLevelManager : Node
                 _statsLabel.Text = stats;
                 _statsLabel.Visible = true;
             }
-            banner.TweenCallback(Callable.From(() => EndRun()));
+            banner.TweenCallback(Callable.From(() => ShowEndlessBanner()));
         }
         else
         {
+            AudioManager.Instance?.PlaySFX(AudioManager.LevelUp);
             Tween banner = ShowBanner(string.Format(_levelUpMessage, CurrentLevel + 1), _bannerDuration);
             banner.TweenCallback(Callable.From(() => StartNextLevel()));
         }
@@ -167,6 +193,36 @@ public partial class FishingLevelManager : Node
         ClearPond();
     }
 
+    private void ShowEndlessBanner()
+    {
+        if (_runOver)
+        {
+            return;
+        }
+
+        if (_statsLabel != null)
+        {
+            _statsLabel.Visible = false;
+        }
+        Tween banner = ShowBanner(_endlessMessage, _bannerDuration);
+        banner.TweenCallback(Callable.From(() => StartEndless()));
+    }
+
+    private void StartEndless()
+    {
+        if (_runOver)
+        {
+            return;
+        }
+
+        IsEndless = true;
+        UpdateLevelLabel();
+        GetTree().Paused = false;
+        _changingLevel = false;
+
+        EmitSignal(SignalName.EndlessStarted);
+    }
+
     // every fish already in pond swims off & fades out
     private void ClearPond()
     {
@@ -176,7 +232,7 @@ public partial class FishingLevelManager : Node
         }
         foreach (Node child in _fishSpawner.GetChildren())
         {
-            if (child is Fish fish)
+            if (child is Fish fish && !fish.IsBiting)
             {
                 fish.Despawn();
             }
@@ -187,6 +243,17 @@ public partial class FishingLevelManager : Node
     {
         int score = _hud.GetScore();
         _lastShownScore = score;
+
+        if (IsEndless)
+        {
+            _levelLabel.Text = $"Endless · {score}";
+            if (_levelProgress != null)
+            {
+                _levelProgress.Visible = false;
+            }
+            return;
+        }
+
         _levelLabel.Text = $"Lv {CurrentLevel} · {score} / {CurrentTarget}";
 
         if (_levelProgress != null)
@@ -223,4 +290,14 @@ public partial class FishingLevelManager : Node
         int wholeSeconds = (int)seconds;
         return $"{wholeSeconds / SecondsPerMinute}:{wholeSeconds % SecondsPerMinute:00}";
     }
-}
+
+    private void OnWiimoteDebugScore()
+{
+
+    if (!(SceneManager.Instance?.IsDebugMode ?? false) || GetTree().Paused || _hud == null)
+    {
+        return;
+    }
+
+    _hud.AddScore(_debugPoints);
+}}
