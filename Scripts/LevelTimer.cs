@@ -16,6 +16,8 @@ public partial class LevelTimer : Label
 
 	[ExportGroup("Time")]
 	[Export] private TimerMode mode = TimerMode.PerLevel;
+
+	// The number of seconds for each level 1-4, can be changed if need be
 	[Export] private float[] levelSeconds = { 120f, 120f, 150f, 180f };
 	[Export] private float runSeconds = 540f;
 
@@ -79,8 +81,8 @@ public partial class LevelTimer : Label
 
 		timeLeft = Mathf.Max(0f, timeLeft - (float)delta);
 		ShowTime();
-
-		if (timeLeft > 0f || fishingRod.State == FishingRod.RodState.Reeling || hud.GetScore() >= levelManager.CurrentTarget) {
+		// If the timer runs out, and the player hasn't met the target score, show the game over screen
+		if (timeLeft > 0f || fishingRod.State == FishingRod.RodState.Bite || fishingRod.State == FishingRod.RodState.Reeling || hud.GetScore() >= levelManager.CurrentTarget) {
 			return;
 		}
 
