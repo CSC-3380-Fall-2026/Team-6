@@ -4,6 +4,7 @@ using System;
 public partial class FishingLevelManager : Node
 {
     [Signal] public delegate void LevelChangedEventHandler(int level);
+    [Signal] public delegate void EndlessStartedEventHandler();
 
     [Export] private GameHud _hud;
     [Export] private FishSpawner _fishSpawner;
@@ -24,6 +25,7 @@ public partial class FishingLevelManager : Node
     [Export] private string _finishedMessage = "You mastered the pond!"; // message after level 4 completed
     [Export] private string _finishedStatsMessage = "Score: {0}     Time: {1}";
     [Export] private float _finishedBannerDuration = 4f; // final popup stays longer so player can read score
+    [Export] private string _endlessMessage = "Endless Mode!";
 
     [ExportGroup("Testing")]
     [Export] private int _debugPoints = 50;
@@ -40,6 +42,7 @@ public partial class FishingLevelManager : Node
     // score the current level started at
     // otherwise previous level's target
     public int PreviousTarget => CurrentLevel == FirstLevel ? StartingScore : _scoreTargets[CurrentLevel - 2];
+    public bool IsEndless { get; private set; } = false;
 
     private bool _changingLevel = false; //true while banner is up so target isn't reached twice
     private bool _runOver = false;
@@ -99,7 +102,7 @@ public partial class FishingLevelManager : Node
         {
             UpdateLevelLabel();
         }
-        if (score >= CurrentTarget)
+        if (score >= CurrentTarget && !IsEndless)
         {
             CompleteLevel();
         }
@@ -164,7 +167,7 @@ public partial class FishingLevelManager : Node
                 _statsLabel.Text = stats;
                 _statsLabel.Visible = true;
             }
-            banner.TweenCallback(Callable.From(() => EndRun()));
+            banner.TweenCallback(Callable.From(() => ShowEndlessBanner()));
         }
         else
         {
@@ -190,6 +193,36 @@ public partial class FishingLevelManager : Node
         ClearPond();
     }
 
+    private void ShowEndlessBanner()
+    {
+        if (_runOver)
+        {
+            return;
+        }
+
+        if (_statsLabel != null)
+        {
+            _statsLabel.Visible = false;
+        }
+        Tween banner = ShowBanner(_endlessMessage, _bannerDuration);
+        banner.TweenCallback(Callable.From(() => StartEndless()));
+    }
+
+    private void StartEndless()
+    {
+        if (_runOver)
+        {
+            return;
+        }
+
+        IsEndless = true;
+        UpdateLevelLabel();
+        GetTree().Paused = false;
+        _changingLevel = false;
+
+        EmitSignal(SignalName.EndlessStarted);
+    }
+
     // every fish already in pond swims off & fades out
     private void ClearPond()
     {
@@ -210,6 +243,17 @@ public partial class FishingLevelManager : Node
     {
         int score = _hud.GetScore();
         _lastShownScore = score;
+
+        if (IsEndless)
+        {
+            _levelLabel.Text = $"Endless · {score}";
+            if (_levelProgress != null)
+            {
+                _levelProgress.Visible = false;
+            }
+            return;
+        }
+
         _levelLabel.Text = $"Lv {CurrentLevel} · {score} / {CurrentTarget}";
 
         if (_levelProgress != null)
