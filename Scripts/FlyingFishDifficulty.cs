@@ -1,7 +1,7 @@
 using Godot;
 
-// Ramps Fish Ninja up as the score climbs. A "Ramp up!" banner shows when the difficulty changes.
-public partial class NinjaDifficulty : Node
+// Ramps Flying Fish up as the score climbs. A "Ramp up!" banner shows when the difficulty changes.
+public partial class FlyingFishDifficulty : Node
 {
 	// Banner animation
 	private const float BannerStartScale = 0.1f;
@@ -44,12 +44,12 @@ public partial class NinjaDifficulty : Node
 	public override void _Ready()
 	{
 		if (launcher == null || hud == null || banner == null) {
-			GD.PushError("NinjaDifficulty: assign the launcher, HUD and banner in the Inspector");
+			GD.PushError("FlyingFishDifficulty: assign the launcher, HUD and banner in the Inspector");
 			SetProcessUnhandledInput(false);
 			return;
 		}
 		if (pointsPerRamp < 1 || maxRamp < 1) {
-			GD.PushError("NinjaDifficulty: Points Per Ramp and Max Ramp need to be 1 or more");
+			GD.PushError("FlyingFishDifficulty: Points Per Ramp and Max Ramp need to be 1 or more");
 			SetProcessUnhandledInput(false);
 			return;
 		}

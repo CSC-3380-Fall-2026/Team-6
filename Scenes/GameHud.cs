@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 public partial class GameHud : Control
 {
-	// Fired whenever the score changes, so things like the Fish Ninja difficulty ramp don't have to check every frame
+	// Fired whenever the score changes, so things like the Flying Fish difficulty ramp don't have to check every frame
 	[Signal]
 	public delegate void ScoreChangedEventHandler(int score);
 

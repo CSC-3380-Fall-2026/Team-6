@@ -32,7 +32,7 @@ corner_radius_top_right = 30
 corner_radius_bottom_right = 30
 corner_radius_bottom_left = 30
 
-[node name="HighScoresScreen" type="Control" unique_id=767935960 node_paths=PackedStringArray("goneFishingTable", "fishNinjaTable", "backButton", "debugLabel")]
+[node name="HighScoresScreen" type="Control" unique_id=767935960 node_paths=PackedStringArray("goneFishingTable", "flyingFishTable", "backButton", "debugLabel")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -43,7 +43,7 @@ mouse_filter = 2
 theme = SubResource("Theme_scores")
 script = ExtResource("1_scores")
 goneFishingTable = NodePath("GoneFishingPanel/Rows/Table")
-fishNinjaTable = NodePath("FishNinjaPanel/Rows/Table")
+flyingFishTable = NodePath("FlyingFishPanel/Rows/Table")
 backButton = NodePath("BackButton")
 debugLabel = NodePath("DebugLabel")
 
@@ -122,7 +122,7 @@ theme_override_colors/font_color = Color(0.69803923, 0.85490197, 0.89411765, 1)
 text = "Date"
 horizontal_alignment = 1
 
-[node name="FishNinjaPanel" type="PanelContainer" parent="." unique_id=1487098499]
+[node name="FlyingFishPanel" type="PanelContainer" parent="." unique_id=1487098499]
 layout_mode = 0
 offset_left = 1020.0
 offset_top = 260.0
@@ -130,44 +130,44 @@ offset_right = 1800.0
 offset_bottom = 860.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
-[node name="Rows" type="VBoxContainer" parent="FishNinjaPanel" unique_id=1056781914]
+[node name="Rows" type="VBoxContainer" parent="FlyingFishPanel" unique_id=1056781914]
 layout_mode = 2
 theme_override_constants/separation = 24
 
-[node name="Heading" type="Label" parent="FishNinjaPanel/Rows" unique_id=758799515]
+[node name="Heading" type="Label" parent="FlyingFishPanel/Rows" unique_id=758799515]
 layout_mode = 2
 theme_override_font_sizes/font_size = 64
-text = "Fish Ninja"
+text = "Flying Fish"
 horizontal_alignment = 1
 
-[node name="Table" type="GridContainer" parent="FishNinjaPanel/Rows" unique_id=722190991]
+[node name="Table" type="GridContainer" parent="FlyingFishPanel/Rows" unique_id=722190991]
 layout_mode = 2
 theme_override_constants/h_separation = 30
 theme_override_constants/v_separation = 14
 columns = 4
 
-[node name="RankHeading" type="Label" parent="FishNinjaPanel/Rows/Table" unique_id=680040037]
+[node name="RankHeading" type="Label" parent="FlyingFishPanel/Rows/Table" unique_id=680040037]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.69803923, 0.85490197, 0.89411765, 1)
 text = "#"
 horizontal_alignment = 1
 
-[node name="ScoreHeading" type="Label" parent="FishNinjaPanel/Rows/Table" unique_id=754234125]
+[node name="ScoreHeading" type="Label" parent="FlyingFishPanel/Rows/Table" unique_id=754234125]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.69803923, 0.85490197, 0.89411765, 1)
 text = "Score"
 horizontal_alignment = 1
 
-[node name="TimeHeading" type="Label" parent="FishNinjaPanel/Rows/Table" unique_id=88627482]
+[node name="TimeHeading" type="Label" parent="FlyingFishPanel/Rows/Table" unique_id=88627482]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.69803923, 0.85490197, 0.89411765, 1)
 text = "Time"
 horizontal_alignment = 1
 
-[node name="DateHeading" type="Label" parent="FishNinjaPanel/Rows/Table" unique_id=536125572]
+[node name="DateHeading" type="Label" parent="FlyingFishPanel/Rows/Table" unique_id=536125572]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.69803923, 0.85490197, 0.89411765, 1)
@@ -183,7 +183,7 @@ offset_bottom = 920.0
 grow_horizontal = 2
 theme_override_colors/font_color = Color(0.101960786, 0.20784314, 0.40392157, 1)
 theme_override_font_sizes/font_size = 30
-text = "Debug: press 1 to add a random Gone Fishing score, or 2 for Fish Ninja"
+text = "Debug: press 1 to add a random Gone Fishing score, or 2 for Flying Fish"
 horizontal_alignment = 1
 
 [node name="BackButton" type="Button" parent="." unique_id=438855975]

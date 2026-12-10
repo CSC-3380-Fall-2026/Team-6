@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://b8ea7alxgegcy"]
 
-[ext_resource type="Script" uid="uid://blpek0lo6rgjg" path="res://Scripts/NinjaFish.cs" id="1_fish"]
+[ext_resource type="Script" uid="uid://blpek0lo6rgjg" path="res://Scripts/FlyingFishTarget.cs" id="1_fish"]
 
-[node name="NinjaFish" type="Node2D" unique_id=2016012016 node_paths=PackedStringArray("sprite")]
+[node name="FlyingFishTarget" type="Node2D" unique_id=2016012016 node_paths=PackedStringArray("sprite")]
 script = ExtResource("1_fish")
 sprite = NodePath("Sprite")
 

@@ -6,13 +6,13 @@ using System.Linq;
 
 // Shows the top runs for both games side by side.
 // Point the crosshair at Back and press A, or just press B, to go back.
-// When Debug Mode (F3) is enabled, 1 and 2 add a random Gone Fishing or Fish Ninja score so the page can be tested.
+// When Debug Mode (F3) is enabled, 1 and 2 add a random Gone Fishing or Flying Fish score so the page can be tested.
 public partial class HighScoresScreen : Control
 {
 	// Assigned in the Inspector so the nodes can be moved or renamed in the scene.
 	// Each table's first row (the column headings) is set up in the scene, and the score rows are added under it.
 	[Export] private GridContainer goneFishingTable;
-	[Export] private GridContainer fishNinjaTable;
+	[Export] private GridContainer flyingFishTable;
 	[Export] private Button backButton;
 	[Export] private Label debugLabel;
 
@@ -24,7 +24,7 @@ public partial class HighScoresScreen : Control
 	{
 		ApplyEntryAudio();
 
-		if (goneFishingTable == null || fishNinjaTable == null || backButton == null || debugLabel == null) {
+		if (goneFishingTable == null || flyingFishTable == null || backButton == null || debugLabel == null) {
 			GD.PushError("HighScoresScreen: assign the tables, BackButton and DebugLabel in the Inspector");
 			return;
 		}
@@ -65,7 +65,7 @@ public partial class HighScoresScreen : Control
 			AudioManager.Instance?.StopMusic();
 			AudioManager.Instance?.StartPondAmbience();
 			startedPondAmbience = true;
-		} else if (previousScene == SceneManager.FishNinja) {
+		} else if (previousScene == SceneManager.FlyingFish) {
 			AudioManager.Instance?.StopMusic();
 			AudioManager.Instance?.StartOceanAmbience();
 			startedOceanAmbience = true;
@@ -98,7 +98,7 @@ public partial class HighScoresScreen : Control
 			if (key.Keycode == Key.Key1) {
 				AddRandomScore(SceneManager.GoneFishingId);
 			} else if (key.Keycode == Key.Key2) {
-				AddRandomScore(SceneManager.FishNinjaId);
+				AddRandomScore(SceneManager.FlyingFishId);
 			}
 		}
 	}
@@ -106,7 +106,7 @@ public partial class HighScoresScreen : Control
 	private void ShowScores()
 	{
 		FillTable(goneFishingTable, SaveManager.Instance.GetHighScores(SceneManager.GoneFishingId));
-		FillTable(fishNinjaTable, SaveManager.Instance.GetHighScores(SceneManager.FishNinjaId));
+		FillTable(flyingFishTable, SaveManager.Instance.GetHighScores(SceneManager.FlyingFishId));
 	}
 
 	// Rebuilds the rows under the headings. Every rank is shown, with dashes until a run fills it.
@@ -160,7 +160,7 @@ public partial class HighScoresScreen : Control
 		}
 	}
 
-	// Debug Mode: the remote's 1 and 2 buttons add a random Gone Fishing or Fish Ninja score
+	// Debug Mode: the remote's 1 and 2 buttons add a random Gone Fishing or Flying Fish score
 	private void OnOnePressed()
 	{
 		if (!IsDebugMode) {
@@ -174,7 +174,7 @@ public partial class HighScoresScreen : Control
 		if (!IsDebugMode) {
 			return;
 		}
-		AddRandomScore(SceneManager.FishNinjaId);
+		AddRandomScore(SceneManager.FlyingFishId);
 	}
 
 	// Debug only: stands in for a game ending, with a random score and run length

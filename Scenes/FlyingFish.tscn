@@ -1,14 +1,14 @@
 [gd_scene format=3 uid="uid://ddlqqv2hamh8l"]
 
-[ext_resource type="Script" uid="uid://cas1xf62bk7bh" path="res://Scripts/FishNinja.cs" id="1_ninja"]
+[ext_resource type="Script" uid="uid://cas1xf62bk7bh" path="res://Scripts/FlyingFish.cs" id="1_flying_fish"]
 [ext_resource type="Script" uid="uid://djhqdojdh4ev3" path="res://Scripts/FishLauncher.cs" id="2_launcher"]
-[ext_resource type="PackedScene" uid="uid://b8ea7alxgegcy" path="res://Scenes/NinjaFish.tscn" id="3_fish"]
+[ext_resource type="PackedScene" uid="uid://b8ea7alxgegcy" path="res://Scenes/FlyingFishTarget.tscn" id="3_fish"]
 [ext_resource type="Texture2D" uid="uid://jdxc523lage2" path="res://Assets/Pond/water.png" id="4_water"]
 [ext_resource type="PackedScene" uid="uid://4mydybhdhrux" path="res://Scenes/GameHud.tscn" id="6_py7x7"]
 [ext_resource type="Script" uid="uid://ccakkq2m715tr" path="res://Scripts/Managers/SliceDetector.cs" id="7_558bx"]
 [ext_resource type="Script" uid="uid://dquj2ic2fivvk" path="res://Scripts/Components/CursorSkin.cs" id="8_8jow3"]
 [ext_resource type="Script" uid="uid://braucpqwav8dg" path="res://Scripts/ComboManager.cs" id="8_combo"]
-[ext_resource type="Script" uid="uid://cuusqm5jsc3l0" path="res://Scripts/NinjaDifficulty.cs" id="9_difficulty"]
+[ext_resource type="Script" uid="uid://cuusqm5jsc3l0" path="res://Scripts/FlyingFishDifficulty.cs" id="9_difficulty"]
 [ext_resource type="Texture2D" uid="uid://bfx76bl2q7q52" path="res://Assets/knifeRight.png" id="9_slbli"]
 
 [sub_resource type="Gradient" id="Gradient_sky"]
@@ -49,7 +49,7 @@ font_color = Color(1, 0.1, 0.1, 1)
 outline_size = 20
 outline_color = Color(0, 0, 0, 1)
 
-[node name="FishNinja" type="Control" unique_id=1441305576]
+[node name="FlyingFish" type="Control" unique_id=1441305576]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -57,7 +57,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-script = ExtResource("1_ninja")
+script = ExtResource("1_flying_fish")
 
 [node name="Sky" type="TextureRect" parent="." unique_id=1659588410]
 layout_mode = 1
@@ -148,7 +148,7 @@ text = "Ramp up!"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="NinjaDifficulty" type="Node" parent="." node_paths=PackedStringArray("launcher", "hud", "banner")]
+[node name="FlyingFishDifficulty" type="Node" parent="." node_paths=PackedStringArray("launcher", "hud", "banner")]
 script = ExtResource("9_difficulty")
 launcher = NodePath("../FishLauncher")
 hud = NodePath("../GameHud")
