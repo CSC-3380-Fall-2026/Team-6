@@ -14,7 +14,6 @@ public partial class NinjaFish : Node2D
 
 	private const string OutlineShaderPath = "res://Shaders/ClickableOutline.gdshader";
 
-	// Assigned in the Inspector
 	[Export] private Sprite2D sprite;
 	// How fish that shouldn't be cut are marked (red for now, can be changed when needed)
 	[Export] private Color doNotCutOutlineColor = new Color(0.9f, 0.1f, 0.1f);
@@ -31,7 +30,6 @@ public partial class NinjaFish : Node2D
 
 	public FishData Data { get; private set; }
 
-	// True for fish the player is meant to cut
 	public bool ShouldCut => Data != null && !Data.DoNotCut;
 
 	public bool IsFalling => startVelocity.Y + gravity * flightTime > 0f;
@@ -61,7 +59,7 @@ public partial class NinjaFish : Node2D
 			AddOutline();
 		}
 	}
-	// Called every frame. Moves the fish along its arc and removes it once it falls off the bottom of the screen.
+	// Moves the fish along its arc and removes it once it falls off the bottom of the screen.
 	public override void _Process(double delta)
 	{
 		if (Data == null) {
@@ -78,7 +76,6 @@ public partial class NinjaFish : Node2D
 			QueueFree();
 		}
 	}
-	// Adds a shader to the sprite that draws an outline around it, so fish that shouldn't be cut are easy to tell apart.
 	// Checks whether a swipe between two screen positions intersects this fish's sprite.
 	// Converts the swipe into the sprite's local coordinate space so position and rotation are accounted for.
 	public bool IntersectsSwipe(Vector2 fromScreen, Vector2 toScreen)
@@ -146,6 +143,7 @@ public partial class NinjaFish : Node2D
 
 		QueueFree();
     }
+	// Adds a shader to the sprite that draws an outline around it, so fish that shouldn't be cut are easy to tell apart.
 	private void AddOutline()
 	{
 		ShaderMaterial outline = new ShaderMaterial { Shader = GD.Load<Shader>(OutlineShaderPath) };

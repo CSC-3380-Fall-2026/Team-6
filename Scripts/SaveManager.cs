@@ -168,7 +168,6 @@ public partial class SaveManager : Node
 		set => SetSetting(WiimoteSensitivityKey, value);
 	}
 
-	// True once the player has saved a calibration
 	public bool HasWiimoteCalibration => save.HasSectionKey(SettingsSection, WiimoteSensitivityKey) && save.HasSectionKey(SettingsSection, WiimoteCenterOffsetKey);
 
 	// Volume settings for each audio bus ("Master", "Music", "SFX" or "Ambience") for the settings screen

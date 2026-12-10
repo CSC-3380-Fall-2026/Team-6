@@ -43,6 +43,12 @@
 [ext_resource type="PackedScene" uid="uid://dkmfkqtkxbn3y" path="res://Scenes/PondButterfly.tscn" id="36_cnqsx"]
 [ext_resource type="PackedScene" uid="uid://bpcniam574qof" path="res://Scenes/PondFrog.tscn" id="43_e1ifn"]
 [ext_resource type="Script" uid="uid://d1eqqy2msys8o" path="res://Scripts/CatchCounter.cs" id="44_catch"]
+[ext_resource type="Script" uid="uid://ckxhbre7jcvp5" path="res://Scripts/LevelTimer.cs" id="50_timer"]
+[ext_resource type="Script" uid="uid://bx1grxffbdbc4" path="res://Scripts/EndlessMode.cs" id="51_endless"]
+[ext_resource type="Script" uid="uid://bkarax01mdw38" path="res://Scripts/BaitDisplay.cs" id="52_bait"]
+[ext_resource type="Texture2D" uid="uid://v3jkw60whjuc" path="res://Assets/Worm/worm.png" id="53_worm"]
+[ext_resource type="PackedScene" uid="uid://cpcj62faq3hhv" path="res://Scenes/GameOverScreen.tscn" id="54_gameover"]
+[ext_resource type="Texture2D" uid="uid://bayexyd5kquh" path="res://Assets/Worm/greyworm.png" id="55_greyworm"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ut64v"]
 content_margin_left = 28.0
@@ -75,6 +81,14 @@ corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_bait"]
+atlas = ExtResource("53_worm")
+region = Rect2(9, 4, 15, 24)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_lostbait"]
+atlas = ExtResource("55_greyworm")
+region = Rect2(9, 4, 15, 24)
 
 [node name="GoneFishing" type="Control" unique_id=691912027]
 layout_mode = 3
@@ -282,6 +296,26 @@ theme_override_styles/background = SubResource("StyleBoxFlat_hlhnc")
 theme_override_styles/fill = SubResource("StyleBoxFlat_nr1gc")
 show_percentage = false
 
+[node name="LevelTimer" type="Label" parent="HUDLayer/LevelInfo" node_paths=PackedStringArray("levelManager", "fishingRod", "hud", "gameOverScreen")]
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_ut64v")
+text = "Time: 2:00"
+label_settings = SubResource("LabelSettings_q8rwo")
+horizontal_alignment = 2
+script = ExtResource("50_timer")
+levelManager = NodePath("../../../FishingLevelManager")
+fishingRod = NodePath("../../../RodPivot")
+hud = NodePath("../../GameHud")
+gameOverScreen = NodePath("../../../GameOverScreen")
+
+[node name="BaitDisplay" type="HBoxContainer" parent="HUDLayer/LevelInfo"]
+visible = false
+layout_mode = 2
+alignment = 2
+script = ExtResource("52_bait")
+baitTexture = SubResource("AtlasTexture_bait")
+lostTexture = SubResource("AtlasTexture_lostbait")
+
 [node name="CatchCounter" type="Label" parent="HUDLayer/LevelInfo" node_paths=PackedStringArray("fishingRod")]
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_ut64v")
@@ -309,3 +343,19 @@ _levelLabel = NodePath("../HUDLayer/LevelInfo/LevelLabel")
 _banner = NodePath("../HUDLayer/LevelBanner")
 _statsLabel = NodePath("../HUDLayer/LevelBanner/StatsLabel")
 _levelProgress = NodePath("../HUDLayer/LevelInfo/LevelProgress")
+
+[node name="EndlessMode" type="Node" parent="." node_paths=PackedStringArray("levelManager", "biteController", "baitDisplay", "gameOverScreen")]
+script = ExtResource("51_endless")
+levelManager = NodePath("../FishingLevelManager")
+biteController = NodePath("../BiteController")
+baitDisplay = NodePath("../HUDLayer/LevelInfo/BaitDisplay")
+gameOverScreen = NodePath("../GameOverScreen")
+
+[node name="GameOverScreen" parent="." node_paths=PackedStringArray("levelManager", "hud") instance=ExtResource("54_gameover")]
+levelManager = NodePath("../FishingLevelManager")
+hud = NodePath("../HUDLayer/GameHud")
+
+[node name="LivesPanel" parent="HUDLayer/GameHud/MarginContainer/HBoxContainer" index="3"]
+visible = false
+
+[editable path="HUDLayer/GameHud"]
