@@ -21,7 +21,7 @@ public partial class SaveManager : Node
 	private const string CaughtFishSection = "caught_fish";
 
 	// Games that get a high score list
-	private static readonly string[] HighScoreGames = { SceneManager.GoneFishingId, SceneManager.FishNinjaId };
+	private static readonly string[] HighScoreGames = { SceneManager.GoneFishingId, SceneManager.FlyingFishId };
 
 	// Keys inside each high score entry
 	private const string ScoreKey = "score";
@@ -50,7 +50,7 @@ public partial class SaveManager : Node
 	}
 
 	// A game's top runs, highest score first. Empty if the game hasn't been played yet.
-	// gameId is SceneManager.GoneFishingId or SceneManager.FishNinjaId, the same as SceneManager.Instance.SelectedGame
+	// gameId is SceneManager.GoneFishingId or SceneManager.FlyingFishId, the same as SceneManager.Instance.SelectedGame
 	public List<HighScoreEntry> GetHighScores(string gameId)
 	{
 		List<HighScoreEntry> scores = new List<HighScoreEntry>();
@@ -124,7 +124,7 @@ public partial class SaveManager : Node
 		if (HighScoreGames.Contains(gameId)) {
 			return true;
 		}
-		GD.PushError($"SaveManager: '{gameId}' has no high score list, use SceneManager.GoneFishingId or SceneManager.FishNinjaId");
+		GD.PushError($"SaveManager: '{gameId}' has no high score list, use SceneManager.GoneFishingId or SceneManager.FlyingFishId");
 		return false;
 	}
 

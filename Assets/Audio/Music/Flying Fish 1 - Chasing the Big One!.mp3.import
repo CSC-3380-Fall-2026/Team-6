@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://lj4ggy6umkq3"
+path="res://.godot/imported/Flying Fish 1 - Chasing the Big One!.mp3-29cdd893ab1cba16cc051f64430a4ea0.mp3str"
+
+[deps]
+
+source_file="res://Assets/Audio/Music/Flying Fish 1 - Chasing the Big One!.mp3"
+dest_files=["res://.godot/imported/Flying Fish 1 - Chasing the Big One!.mp3-29cdd893ab1cba16cc051f64430a4ea0.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

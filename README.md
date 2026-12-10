@@ -13,7 +13,7 @@ There are **two** minigames featured within WiiFish:
 
 - One is **'Gone Fishing'**, a minigame in which the player is faced with five ponds with progressively more difficult fish to catch. Try and beat each level to reach endless mode.
 
-- The other is **'Fish Ninja'**, a minigame where the player is barraged with a variety of fish that must be cut before they hit the water to obtain points. However, be careful! Some fish penalize one of your three lives upon cutting them.
+- The other is **'Flying Fish'**, a minigame where the player is barraged with a variety of fish that must be cut before they hit the water to obtain points. However, be careful! Some fish penalize one of your three lives upon cutting them.
 
 Shoot for a high score!
 
@@ -21,7 +21,7 @@ Shoot for a high score!
 Upon pairing of a Wii Remote while on the main menu, the user will be prompted to calibrate. Calibration is as simple as clicking the target with your IR Pointer until calibration is complete. 
 
 - **Move Crosshair / Aim:** Point with the Wii Remote or move your mouse.
-- **Select/Cast/Reel/Slice:** hit the A button on Wii Remote or hit left click on mouse. Fish Ninja requires a held down input.
+- **Select/Cast/Reel/Slice:** hit the A button on Wii Remote or hit left click on mouse. Flying Fish requires a held down input.
 - **Toggle Wiimote:** F8 swaps between keyboard and Wii Remote functionality. The 'home' button does this on the Wii Remote. This is not necessary to use either peripheral, however.
 - **Recenter Cursor:** Press R on Keyboard if any problem occurs in which you need to recenter the cursor.
 - **Pause:** Pressing 'P' will open up the pause menu within a minigame. The Wiimote calibration screen can be accessed from here.
@@ -30,7 +30,7 @@ Upon pairing of a Wii Remote while on the main menu, the user will be prompted t
 ### GAME MODES: 
 Gone Fishing: Aim at the pond and press A / Left Click to cast your line. Wait for a bite, then press A / Left Click to reel the fish in and earn points. Meet the score target before the level timer runs out to advance through levels, then survive as long as possible in Endless Mode, where difficulty increases until you run out of lives.
 
-Fish Ninja: Fish launch upward across the screen. Hold A / Left Click and swipe rapidly across valid fish to slice them and build combo streaks for bonus points. Avoid slicing red / do-not-cut hazard fish—hitting hazards or missing valid fish costs lives.
+Flying Fish: Fish launch upward across the screen. Hold A / Left Click and swipe rapidly across valid fish to slice them and build combo streaks for bonus points. Avoid slicing red / do-not-cut hazard fish—hitting hazards or missing valid fish costs lives.
 
 Fish Collection & High Scores: Track every species you have caught in the Fish Collection and view top scores and times for both modes on the High Scores screen.
 
@@ -40,13 +40,13 @@ Debug controls are disabled by default in both Editor and Release builds. These 
 High Score Screen:
 
 - 1(key)/1(remote) - Adds random Gone Fishing score entry
-- 2(key)/2(remote) - Adds random Fish Ninja score entry
+- 2(key)/2(remote) - Adds random Flying Fish score entry
 
 Gone Fishing Minigame:
 
 - K(Key)/ '-' (remote) - Adds 50 points to level progression.
 
-Fish Ninja Minigame:
+Flying Fish Minigame:
 
 - K(Key) - Adds 50 points to score
 - L(Key) - Ramps up difficulty
@@ -129,6 +129,6 @@ Background Music (educational / non-commercial coursework): River Master — The
 
 - Main Menu: "24 Professional Angler"
 - Gone Fishing: "11 Exploring Upstream"
-- Fish Ninja: "22 Chasing The Big One", "23 Giant Golden Trevally Battle"
+- Flying Fish: "22 Chasing The Big One", "23 Giant Golden Trevally Battle"
 
 Sound Effects & Art: Custom team sprites and retro-processed sound effects created/adapted for CSC 3380.

@@ -1,8 +1,8 @@
 using Godot;
 
-// Everything in the fish ninja game: the background, the fishlauncher, and ninjadifficulty ramping them up as the HUD score climbs
+// Everything in the Flying Fish game: the background, the fishlauncher, and FlyingFishDifficulty ramping them up as the HUD score climbs
 // Esc and the pause menu's Quit Minigame ask before leaving and leaving saves the score.
-public partial class FishNinja : Control
+public partial class FlyingFish : Control
 {
 	private const int StartingLives = 3;
 	private int lives = StartingLives;
@@ -19,7 +19,7 @@ public partial class FishNinja : Control
 	private GameHud gameHud;
 	public override void _Ready()
 	{
-		AudioManager.Instance?.StartFishNinjaAudio();
+		AudioManager.Instance?.StartFlyingFishAudio();
 		fishLauncher = GetNode<FishLauncher>("FishLauncher");
 		sliceDetector = GetNode<SliceDetector>("SliceDetector");
 		gameHud = GetNode<GameHud>("GameHud");
@@ -33,7 +33,7 @@ public partial class FishNinja : Control
 
 	public override void _ExitTree()
 	{
-		AudioManager.Instance?.StopFishNinjaAudio();
+		AudioManager.Instance?.StopFlyingFishAudio();
 	}
 
 	private void OnFishMissed(FishData fish)
@@ -112,7 +112,7 @@ public partial class FishNinja : Control
         }
     }
 
-	// Saves the run's score and time to the Fish Ninja high score list, once per run.
+	// Saves the run's score and time to the Flying Fish high score list, once per run.
 	// Called on game over, and by the pause menu when the player leaves early.
 	public void SaveScore()
 	{
@@ -120,6 +120,6 @@ public partial class FishNinja : Control
 			return;
 		}
 		scoreSaved = true;
-		SaveManager.Instance?.SubmitScore(SceneManager.FishNinjaId, gameHud.GetScore(), (float)gameHud.GetElapsedTime());
+		SaveManager.Instance?.SubmitScore(SceneManager.FlyingFishId, gameHud.GetScore(), (float)gameHud.GetElapsedTime());
 	}
 }

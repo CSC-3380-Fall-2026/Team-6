@@ -7,7 +7,7 @@ path="res://.godot/imported/Game Over.wav-13367d7139f4c0c9e06f1f9cd4cec8e2.sampl
 
 [deps]
 
-source_file="res://Assets/Audio/SFX/FishNinja/Game Over.wav"
+source_file="res://Assets/Audio/SFX/FlyingFish/Game Over.wav"
 dest_files=["res://.godot/imported/Game Over.wav-13367d7139f4c0c9e06f1f9cd4cec8e2.sample"]
 
 [params]

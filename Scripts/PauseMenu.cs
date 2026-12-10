@@ -7,7 +7,7 @@ using Godot;
 public partial class PauseMenu : Node
 {
 	// The scenes P opens the menu in. Menus like the title and high score screens have nothing to pause.
-	private static readonly string[] GameScenes = { SceneManager.FishingLevel, SceneManager.FishNinja };
+	private static readonly string[] GameScenes = { SceneManager.FishingLevel, SceneManager.FlyingFish };
 
 	[Export] private CanvasLayer menuLayer;
 	[Export] private Button recalibrateButton;
@@ -258,9 +258,9 @@ public partial class PauseMenu : Node
 	private void SaveCurrentRun()
 	{
 		Node scene = GetTree().CurrentScene;
-		if (scene is FishNinja fishNinja)
+		if (scene is FlyingFish flyingFish)
 		{
-			fishNinja.SaveScore();
+			flyingFish.SaveScore();
 			return;
 		}
 		FishingLevelManager levels = scene?.GetNodeOrNull<FishingLevelManager>("FishingLevelManager");

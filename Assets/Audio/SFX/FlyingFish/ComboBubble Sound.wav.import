@@ -7,7 +7,7 @@ path="res://.godot/imported/ComboBubble Sound.wav-08ff29a25abed6a09a74b506b279ef
 
 [deps]
 
-source_file="res://Assets/Audio/SFX/FishNinja/ComboBubble Sound.wav"
+source_file="res://Assets/Audio/SFX/FlyingFish/ComboBubble Sound.wav"
 dest_files=["res://.godot/imported/ComboBubble Sound.wav-08ff29a25abed6a09a74b506b279ef21.sample"]
 
 [params]

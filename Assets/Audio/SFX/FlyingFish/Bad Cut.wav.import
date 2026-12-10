@@ -7,7 +7,7 @@ path="res://.godot/imported/Bad Cut.wav-c277fde725165ab86369a10f68327121.sample"
 
 [deps]
 
-source_file="res://Assets/Audio/SFX/FishNinja/Bad Cut.wav"
+source_file="res://Assets/Audio/SFX/FlyingFish/Bad Cut.wav"
 dest_files=["res://.godot/imported/Bad Cut.wav-c277fde725165ab86369a10f68327121.sample"]
 
 [params]

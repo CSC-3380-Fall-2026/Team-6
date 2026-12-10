@@ -1,16 +1,16 @@
 using Godot;
 
-// One fish thrown by the FishLauncher, built from a FishData entry (Fish Ninja sprite, points and DoNotCut flag).
+// One fish thrown by the FishLauncher, built from a FishData entry (Flying Fish sprite, points and DoNotCut flag).
 // It flies its arc on its own and removes itself once it falls off the bottom of the screen.
 // Fish that shouldn't be cut get an outline so they're easy to tell apart. This can be changed later for a more fitting thing
-public partial class NinjaFish : Node2D
+public partial class FlyingFishTarget : Node2D
 {
 	// Emitted when the fish is sliced
 	[Signal]
-	public delegate void SlicedEventHandler(NinjaFish fish, Vector2 direction);
+	public delegate void SlicedEventHandler(FlyingFishTarget fish, Vector2 direction);
 
 	// Fired just before the fish removes itself for falling off the bottom
-	[Signal] public delegate void FellOffScreenEventHandler(NinjaFish fish);
+	[Signal] public delegate void FellOffScreenEventHandler(FlyingFishTarget fish);
 
 	private const string OutlineShaderPath = "res://Shaders/ClickableOutline.gdshader";
 
@@ -39,7 +39,7 @@ public partial class NinjaFish : Node2D
 	public void Launch(FishData data, Vector2 start, Vector2 velocity, float gravity, float spin)
 	{
 		if (sprite == null) {
-			GD.PushError("NinjaFish: assign the sprite in the Inspector");
+			GD.PushError("FlyingFishTarget: assign the sprite in the Inspector");
 			QueueFree();
 			return;
 		}
@@ -52,7 +52,7 @@ public partial class NinjaFish : Node2D
 		flightTime = 0f;
 		Position = start;
 
-		sprite.Texture = data.FishNinjaSprite;
+		sprite.Texture = data.FlyingFishSprite;
 		reach = sprite.Texture.GetSize().Length() * Mathf.Abs(sprite.Scale.X) / 2;
 		bottomEdge = GetViewportRect().Size.Y;
 		if (data.DoNotCut) {
@@ -121,16 +121,16 @@ public partial class NinjaFish : Node2D
 
 		EmitSignal(SignalName.Sliced, this, swipeDirection);
 
-		Texture2D splitTexture = Data.FishNinjaCutSprite;
+		Texture2D splitTexture = Data.FlyingFishCutSprite;
 
 		if (splitTexture == null)
 		{
-            splitTexture = Data.FishNinjaSprite;
+            splitTexture = Data.FlyingFishSprite;
         }
 
 		if (splitTexture == null)
         {
-            GD.PushWarning("NinjaFish: no sprite available for " + Data?.FishName);
+            GD.PushWarning("FlyingFishTarget: no sprite available for " + Data?.FishName);
 			return;
         }
 
